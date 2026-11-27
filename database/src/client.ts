@@ -3,7 +3,7 @@ import { Pool } from "pg";
 import * as schema from "./schema";
 
 export function createDb(url: string) {
-  // Jedno połączenie na instancję funkcji (Vercel) — pooled URL z Neona.
+  // One connection per function instance (Vercel) using Neon's pooled URL.
   const pool = new Pool({ connectionString: url, max: 1 });
   return drizzle(pool, { schema });
 }
