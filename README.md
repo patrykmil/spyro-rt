@@ -34,3 +34,15 @@ W powłoce devenv są też skróty `web`, `api`, `db-generate`, `db-migrate`.
 
 Testy setupu API (health + spec OpenAPI) przechodzą przez `app.request()` bez podnoszenia
 serwera. Frontend ma Vitest + RTL + MSW skonfigurowane; testy aplikacji dojdą wraz z ekranami.
+
+## Neon
+
+`neon init` + `neon deploy` zapisują do `.env.local` (ignorowany): `DATABASE_URL` (pooled — API),
+`DATABASE_URL_UNPOOLED` (direct — migracje `pnpm db:migrate`) i `NEON_BRANCH*` (potrzebne przez
+`neon.ts`). Te same zmienne ustaw w projekcie Vercel `api`. Powłoka devenv nadpisuje lokalnie
+`DATABASE_URL` bazą lokalną — żeby użyć Neon, uruchom API z env z `.env.local`:
+
+```bash
+set -a; . ./.env.local; set +a
+pnpm api
+```
