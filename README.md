@@ -29,8 +29,11 @@ devenv up             # postgres + API (:3001) + web (:3000)
 ## Komendy
 
 `pnpm dev`, `pnpm build`, `pnpm test`, `pnpm typecheck`, `pnpm lint`,
-`pnpm db:generate`, `pnpm db:migrate` — uruchamiane z roota (przez pnpm workspaces).
-W powłoce devenv są też skróty `web`, `api`, `db-generate`, `db-migrate`.
+`pnpm db:generate`, `pnpm db:migrate`, `pnpm db:seed` — uruchamiane z roota (przez pnpm
+workspaces). W powłoce devenv są też skróty `web`, `api`, `db-generate`, `db-migrate`, `db-seed`.
+`db:migrate` używa `DATABASE_URL_UNPOOLED` (direct), `db:seed` jest idempotentny i wkłada 3
+ładowarki. Tabele: `chargers`, `reservations` z `CHECK` na 1-6 h i `EXCLUDE USING gist`
+(brak nakładania się rezerwacji na tej samej ładowarce).
 
 Testy setupu API (health + spec OpenAPI) przechodzą przez `app.request()` bez podnoszenia
 serwera. Frontend ma Vitest + RTL + MSW skonfigurowane; testy aplikacji dojdą wraz z ekranami.

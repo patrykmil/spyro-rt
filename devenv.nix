@@ -41,6 +41,7 @@
     web.exec = "pnpm --filter @spyrosoft/web dev";
     db-generate.exec = "pnpm --filter @spyrosoft/database generate";
     db-migrate.exec = "pnpm --filter @spyrosoft/database migrate";
+    db-seed.exec = "pnpm --filter @spyrosoft/database seed";
   };
 
   # PGHOST/PGPORT ustawia devenv (port bywa alokowany dynamicznie).

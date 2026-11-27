@@ -9,7 +9,8 @@
     "lint": "pnpm -r lint",
     "typecheck": "pnpm -r typecheck",
     "db:generate": "pnpm --filter @spyrosoft/database generate",
-    "db:migrate": "pnpm --filter @spyrosoft/database migrate"
+    "db:migrate": "pnpm --filter @spyrosoft/database migrate",
+    "db:seed": "pnpm --filter @spyrosoft/database seed"
   },
   "dependencies": {
     "@neon/config": "^1.14.8",
