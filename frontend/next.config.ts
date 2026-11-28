@@ -1,5 +1,20 @@
-import type { NextConfig } from "next"
+import type { NextConfig } from "next";
 
-const nextConfig: NextConfig = {}
+const apiOrigin = process.env.API_ORIGIN;
 
-export default nextConfig
+const nextConfig: NextConfig = {
+  ...(apiOrigin
+    ? {
+        async rewrites() {
+          return [
+            {
+              source: "/api/:path*",
+              destination: `${apiOrigin}/api/:path*`,
+            },
+          ];
+        },
+      }
+    : {}),
+};
+
+export default nextConfig;

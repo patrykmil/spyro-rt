@@ -1,0 +1,113 @@
+"use client";
+
+import * as React from "react";
+import {
+  RiBatteryChargeLine,
+  RiCalendarScheduleLine,
+  RiFlashlightLine,
+  RiLeafLine,
+  RiTimeLine,
+} from "@remixicon/react";
+import type { ChargingWindow } from "@spyrosoft/shared";
+import { CalendarPanel } from "@/components/calendar-panel";
+import { ChargingWindowPanel } from "@/components/charging-window-panel";
+import { LocaleSwitcher, ThemeToggle } from "@/components/controls";
+import { EnergyMixPanel } from "@/components/energy-mix-panel";
+import { Panel } from "@/components/panel";
+import {
+  ReservationsPanel,
+  type BookingPrefill,
+} from "@/components/reservations-panel";
+import { Badge } from "@/components/ui/badge";
+import { useI18n } from "@/lib/i18n";
+
+export function Dashboard() {
+  const { t } = useI18n();
+  const zone = React.useSyncExternalStore(
+    () => () => {},
+    () => Intl.DateTimeFormat().resolvedOptions().timeZone,
+    () => "",
+  );
+  const [prefill, setPrefill] = React.useState<BookingPrefill | null>(null);
+
+  function useWindow(window: ChargingWindow) {
+    setPrefill({
+      startsAt: window.startsAt,
+      hours: window.hours,
+      nonce: Date.now(),
+    });
+  }
+
+  return (
+    <div className="flex min-h-svh flex-col">
+      <header className="sticky top-0 z-20 border-b bg-background/95 backdrop-blur">
+        <div className="mx-auto flex w-full max-w-[1600px] flex-wrap items-center justify-between gap-x-4 gap-y-2 px-3 py-2.5 sm:px-4">
+          <div className="flex min-w-0 items-center gap-2.5">
+            <span className="flex size-8 shrink-0 items-center justify-center bg-emerald-600 text-white">
+              <RiFlashlightLine className="size-5" />
+            </span>
+            <div className="min-w-0">
+              <h1 className="truncate text-sm font-semibold tracking-tight">
+                {t("appTitle")}
+              </h1>
+              <p className="truncate text-[10px] text-muted-foreground">
+                {t("appSubtitle")}
+              </p>
+            </div>
+          </div>
+          <div className="flex items-center gap-2">
+            {zone ? (
+              <Badge variant="outline" className="hidden sm:inline-flex">
+                {t("timezoneNote", { zone })}
+              </Badge>
+            ) : null}
+            <LocaleSwitcher />
+            <ThemeToggle />
+          </div>
+        </div>
+      </header>
+
+      <main className="mx-auto grid w-full max-w-[1600px] flex-1 grid-cols-1 gap-3 p-3 sm:p-4 lg:grid-cols-12">
+        <Panel
+          index="01"
+          title={t("panelMix")}
+          icon={<RiLeafLine className="size-4" />}
+          className="lg:col-span-7"
+        >
+          <EnergyMixPanel />
+        </Panel>
+
+        <Panel
+          index="02"
+          title={t("panelWindow")}
+          icon={<RiTimeLine className="size-4" />}
+          className="lg:col-span-5"
+        >
+          <ChargingWindowPanel onUse={useWindow} />
+        </Panel>
+
+        <Panel
+          index="03"
+          title={t("panelBooking")}
+          icon={<RiBatteryChargeLine className="size-4" />}
+          className="lg:col-span-5"
+        >
+          <ReservationsPanel key={prefill?.nonce ?? "initial"} prefill={prefill} />
+        </Panel>
+
+        <Panel
+          index="04"
+          title={t("panelCalendar")}
+          icon={<RiCalendarScheduleLine className="size-4" />}
+          className="lg:col-span-7"
+        >
+          <CalendarPanel />
+        </Panel>
+      </main>
+
+      <footer className="border-t px-4 py-2 text-center text-[10px] text-muted-foreground">
+        {t("dataSource")}
+      </footer>
+    </div>
+  );
+}

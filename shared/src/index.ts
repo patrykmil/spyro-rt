@@ -72,3 +72,9 @@ export const errorSchema = z.object({
     details: z.unknown().optional(),
   }),
 });
+
+export type Charger = z.infer<typeof chargerSchema>;
+export type ReservationInput = z.infer<typeof reservationInputSchema>;
+export type Reservation = z.infer<typeof reservationSchema>;
+export type DayMix = z.infer<typeof dayMixSchema>;
+export type ChargingWindow = z.infer<typeof chargingWindowSchema>;

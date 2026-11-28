@@ -1,0 +1,249 @@
+"use client";
+
+import * as React from "react";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { Skeleton } from "@/components/ui/skeleton";
+import { ApiError } from "@/lib/api";
+import { formatDateTime, toInputValue } from "@/lib/format";
+import { errorKey, useI18n } from "@/lib/i18n";
+import {
+  useCancelReservation,
+  useChargers,
+  useClientId,
+  useCreateReservation,
+  useMyReservations,
+} from "@/lib/queries";
+
+export type BookingPrefill = {
+  startsAt: string;
+  hours: number;
+  nonce: number;
+};
+
+type Notice = { kind: "success" | "error"; text: string };
+
+export function ReservationsPanel({
+  prefill,
+}: {
+  prefill?: BookingPrefill | null;
+}) {
+  const { t, intlLocale } = useI18n();
+  const clientId = useClientId();
+  const chargers = useChargers();
+  const mine = useMyReservations(clientId);
+  const create = useCreateReservation();
+  const cancel = useCancelReservation();
+
+  const [chosenChargerId, setChosenChargerId] = React.useState<string>();
+  const [start, setStart] = React.useState(() =>
+    prefill ? toInputValue(prefill.startsAt) : "",
+  );
+  const [hours, setHours] = React.useState(() => prefill?.hours ?? 1);
+  const [notice, setNotice] = React.useState<Notice | null>(null);
+  const chargerId = chosenChargerId ?? chargers.data?.[0]?.id;
+
+  const chargerName = (id: string) =>
+    chargers.data?.find((charger) => charger.id === id)?.name ?? id;
+
+  function submit() {
+    setNotice(null);
+    if (!chargerId || !clientId || !start) return;
+
+    const startsAt = new Date(start);
+    if (Number.isNaN(startsAt.getTime())) {
+      setNotice({ kind: "error", text: t("errorVALIDATION_ERROR") });
+      return;
+    }
+    const endsAt = new Date(startsAt.getTime() + hours * 3_600_000);
+
+    create.mutate(
+      {
+        chargerId,
+        clientId,
+        startsAt: startsAt.toISOString(),
+        endsAt: endsAt.toISOString(),
+      },
+      {
+        onSuccess: (reservation) => {
+          setNotice({
+            kind: "success",
+            text: t("bookingSuccess", {
+              charger: chargerName(reservation.chargerId),
+              time: formatDateTime(reservation.startsAt, intlLocale),
+            }),
+          });
+          setStart("");
+        },
+        onError: (error) => {
+          setNotice({
+            kind: "error",
+            text: t(
+              errorKey(error instanceof ApiError ? error.code : undefined),
+            ),
+          });
+        },
+      },
+    );
+  }
+
+  function onCancel(id: string) {
+    if (!clientId) return;
+    setNotice(null);
+    cancel.mutate(
+      { id, clientId },
+      {
+        onSuccess: () =>
+          setNotice({ kind: "success", text: t("cancelSuccess") }),
+        onError: (error) =>
+          setNotice({
+            kind: "error",
+            text: t(errorKey(error instanceof ApiError ? error.code : undefined)),
+          }),
+      },
+    );
+  }
+
+  return (
+    <div className="space-y-4">
+      <p className="text-muted-foreground">{t("bookingSubtitle")}</p>
+
+      <form
+        onSubmit={(event) => {
+          event.preventDefault();
+          submit();
+        }}
+        className="grid gap-3 sm:grid-cols-2"
+      >
+        <div className="space-y-1.5">
+          <span className="text-xs">{t("charger")}</span>
+          <Select
+            aria-label={t("charger")}
+            placeholder={t("chargerPlaceholder")}
+            selectedKey={chargerId ?? null}
+            onSelectionChange={(key) =>
+              setChosenChargerId(key === null ? undefined : String(key))
+            }
+            isDisabled={!chargers.data?.length}
+          >
+            <SelectTrigger>
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {(chargers.data ?? []).map((charger) => (
+                <SelectItem key={charger.id} id={charger.id} textValue={charger.name}>
+                  <span className="flex min-w-0 flex-col">
+                    <span className="truncate">{charger.name}</span>
+                    <span className="truncate text-[10px] text-muted-foreground">
+                      {charger.location} · {charger.connector} · {charger.powerKw} kW
+                    </span>
+                  </span>
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          {!chargers.data?.length && chargers.isSuccess ? (
+            <p className="text-[10px] text-muted-foreground">{t("noChargers")}</p>
+          ) : null}
+        </div>
+
+        <div className="space-y-1.5">
+          <Label htmlFor="reservation-start">{t("start")}</Label>
+          <Input
+            id="reservation-start"
+            type="datetime-local"
+            step={1800}
+            min={toInputValue(new Date())}
+            value={start}
+            onChange={(event) => setStart(event.target.value)}
+            required
+          />
+          <p className="text-[10px] text-muted-foreground">{t("startHint")}</p>
+        </div>
+
+        <div className="space-y-1.5">
+          <span className="text-xs">{t("duration")}</span>
+          <Select
+            aria-label={t("duration")}
+            selectedKey={String(hours)}
+            onSelectionChange={(key) => setHours(Number(key) || 1)}
+          >
+            <SelectTrigger>
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {[1, 2, 3, 4, 5, 6].map((value) => (
+                <SelectItem key={value} id={String(value)}>
+                  {t("durationUnit", { count: value })}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+
+        <div className="flex items-end">
+          <Button
+            type="button"
+            onClick={submit}
+            isDisabled={create.isPending || !clientId}
+          >
+            {create.isPending ? t("reserving") : t("reserve")}
+          </Button>
+        </div>
+      </form>
+
+      {notice ? (
+        <Alert variant={notice.kind === "error" ? "destructive" : "default"}>
+          <AlertDescription>{notice.text}</AlertDescription>
+        </Alert>
+      ) : null}
+
+      <div className="space-y-2">
+        <h3 className="text-xs font-medium">{t("myReservations")}</h3>
+        {mine.isPending || !clientId ? (
+          <Skeleton className="h-12" />
+        ) : mine.data?.length ? (
+          <ul className="space-y-1.5">
+            {mine.data.map((reservation) => (
+              <li
+                key={reservation.id}
+                className="flex flex-wrap items-center justify-between gap-2 border bg-background/40 px-2.5 py-2"
+              >
+                <div className="min-w-0">
+                  <div className="truncate text-xs font-medium">
+                    {chargerName(reservation.chargerId)}
+                  </div>
+                  <div className="text-[10px] text-muted-foreground tabular-nums">
+                    {formatDateTime(reservation.startsAt, intlLocale)}
+                  </div>
+                </div>
+                <Button
+                  type="button"
+                  size="xs"
+                  variant="destructive"
+                  isDisabled={cancel.isPending}
+                  onClick={() => onCancel(reservation.id)}
+                >
+                  {cancel.isPending && cancel.variables?.id === reservation.id
+                    ? t("cancelling")
+                    : t("cancel")}
+                </Button>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="text-xs text-muted-foreground">{t("noReservations")}</p>
+        )}
+      </div>
+    </div>
+  );
+}

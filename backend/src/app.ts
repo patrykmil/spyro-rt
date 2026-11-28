@@ -201,7 +201,7 @@ const createReservation = createRoute({
       content: { "application/json": { schema: reservationInputSchema } },
     },
   },
-  responses: { 201: json(reservationSchema, "Zarezerwowano"), ...errors },
+  responses: { 201: json(reservationSchema, "Reservation created"), ...errors },
 });
 app.openapi(createReservation, async (c) => {
   const body = c.req.valid("json");
