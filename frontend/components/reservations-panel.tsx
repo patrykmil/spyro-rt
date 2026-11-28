@@ -4,8 +4,7 @@ import * as React from "react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import { DateTimePicker } from "@/components/date-time-picker";
 import {
   Select,
   SelectContent,
@@ -15,11 +14,7 @@ import {
 } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ApiError } from "@/lib/api";
-import {
-  formatDateTime,
-  minInputValue,
-  toInputValue,
-} from "@/lib/format";
+import { formatDateTime } from "@/lib/format";
 import { errorKey, useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import {
@@ -51,13 +46,11 @@ export function ReservationsPanel({
   const cancel = useCancelReservation();
 
   const [chosenChargerId, setChosenChargerId] = React.useState<string>();
-  const [start, setStart] = React.useState(() =>
-    prefill ? toInputValue(prefill.startsAt) : "",
-  );
+  const [start, setStart] = React.useState(() => prefill?.startsAt ?? "");
   const [hours, setHours] = React.useState(() => prefill?.hours ?? 1);
   const [notice, setNotice] = React.useState<Notice | null>(null);
   const chargerId = chosenChargerId ?? chargers.data?.[0]?.id;
-  const startRef = React.useRef<HTMLInputElement>(null);
+  const startRef = React.useRef<HTMLButtonElement>(null);
   const flash = Boolean(prefill);
 
   React.useEffect(() => {
@@ -181,17 +174,13 @@ export function ReservationsPanel({
             flash && "field-flash",
           )}
         >
-          <Label htmlFor="reservation-start">{t("start")}</Label>
-          <Input
+          <span className="text-xs">{t("start")}</span>
+          <DateTimePicker
             id="reservation-start"
-            ref={startRef}
-            type="datetime-local"
-            lang={intlLocale}
-            step={1800}
-            min={minInputValue()}
+            buttonRef={startRef}
+            label={t("start")}
             value={start}
-            onChange={(event) => setStart(event.target.value)}
-            required
+            onChange={setStart}
           />
           <p className="text-[10px] text-muted-foreground">{t("startHint")}</p>
         </div>

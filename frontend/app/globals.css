@@ -129,22 +129,6 @@
   html {
     @apply font-sans;
     }
-  input[type="date"],
-  input[type="datetime-local"],
-  input[type="time"] {
-    color-scheme: light;
-    }
-  .dark input[type="date"],
-  .dark input[type="datetime-local"],
-  .dark input[type="time"] {
-    color-scheme: dark;
-    }
-  input[type="datetime-local"]::-webkit-calendar-picker-indicator {
-    opacity: 0.7;
-    }
-  .dark input[type="datetime-local"]::-webkit-calendar-picker-indicator {
-    filter: invert(1);
-    }
 }
 
 @keyframes field-flash {
