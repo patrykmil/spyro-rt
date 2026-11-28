@@ -11,21 +11,9 @@ import { useI18n } from "@/lib/i18n";
 
 type Leaflet = typeof import("leaflet");
 
-const TILES = {
-  light: {
-    url: "https://tile.openstreetmap.org/{z}/{x}/{y}.png",
-    attribution:
-      '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
-    maxZoom: 19,
-  },
-  dark: {
-    url: "https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png",
-    attribution:
-      '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions">CARTO</a>',
-    subdomains: "abcd",
-    maxZoom: 20,
-  },
-} as const;
+const TILE_URL = "https://tile.openstreetmap.org/{z}/{x}/{y}.png";
+const TILE_ATTRIBUTION =
+  '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors';
 
 type MapPanelProps = {
   chargers: Charger[];
@@ -135,8 +123,11 @@ export function MapPanel({
     const L = leaflet.current;
     const instance = map.current;
     if (!ready || !L || !instance) return;
-    const config = resolvedTheme === "dark" ? TILES.dark : TILES.light;
-    tiles.current = L.tileLayer(config.url, config).addTo(instance);
+    tiles.current = L.tileLayer(TILE_URL, {
+      maxZoom: 19,
+      attribution: TILE_ATTRIBUTION,
+      className: resolvedTheme === "dark" ? "dark-map-tiles" : "",
+    }).addTo(instance);
     return () => {
       tiles.current?.remove();
       tiles.current = null;

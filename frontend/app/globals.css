@@ -146,3 +146,8 @@
 .field-flash {
   animation: field-flash 1.65s ease-out 1;
 }
+
+/* Dark basemap without a tile-provider API key: reuse OSM tiles. */
+.dark-map-tiles img {
+  filter: invert(1) hue-rotate(180deg) brightness(0.85) contrast(0.9) saturate(0.8);
+}
