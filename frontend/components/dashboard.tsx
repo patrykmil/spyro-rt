@@ -29,6 +29,10 @@ export function Dashboard() {
   );
   const [, setTick] = React.useState(0);
   const [prefill, setPrefill] = React.useState<BookingPrefill | null>(null);
+  const [chargerId, setChargerId] = React.useState<string>();
+  const [start, setStart] = React.useState("");
+  const [hours, setHours] = React.useState(1);
+  const [hoveredId, setHoveredId] = React.useState<string | null>(null);
 
   React.useEffect(() => {
     const timer = window.setInterval(() => setTick((value) => value + 1), 30_000);
@@ -45,6 +49,8 @@ export function Dashboard() {
     : "";
 
   function useWindow(window: ChargingWindow) {
+    setStart(window.startsAt);
+    setHours(window.hours);
     setPrefill({
       startsAt: window.startsAt,
       hours: window.hours,
@@ -106,7 +112,18 @@ export function Dashboard() {
           icon={<RiBatteryChargeLine className="size-4" />}
           className="lg:col-span-5"
         >
-          <ReservationsPanel key={prefill?.nonce ?? "initial"} prefill={prefill} />
+          <ReservationsPanel
+            key={prefill?.nonce ?? "initial"}
+            prefill={prefill}
+            selectedChargerId={chargerId}
+            onChargerChange={setChargerId}
+            start={start}
+            onStartChange={setStart}
+            hours={hours}
+            onHoursChange={setHours}
+            hoveredId={hoveredId}
+            onHover={setHoveredId}
+          />
         </Panel>
 
         <Panel
@@ -115,7 +132,11 @@ export function Dashboard() {
           icon={<RiCalendarScheduleLine className="size-4" />}
           className="lg:col-span-7"
         >
-          <CalendarPanel />
+          <CalendarPanel
+            draft={{ chargerId, start, hours }}
+            hoveredId={hoveredId}
+            onHover={setHoveredId}
+          />
         </Panel>
       </main>
 

@@ -33,11 +33,29 @@ export type BookingPrefill = {
 
 type Notice = { kind: "success" | "error"; text: string };
 
+type ReservationsPanelProps = {
+  prefill?: BookingPrefill | null;
+  selectedChargerId?: string;
+  onChargerChange: (id?: string) => void;
+  start: string;
+  onStartChange: (value: string) => void;
+  hours: number;
+  onHoursChange: (hours: number) => void;
+  hoveredId: string | null;
+  onHover: (id: string | null) => void;
+};
+
 export function ReservationsPanel({
   prefill,
-}: {
-  prefill?: BookingPrefill | null;
-}) {
+  selectedChargerId,
+  onChargerChange,
+  start,
+  onStartChange,
+  hours,
+  onHoursChange,
+  hoveredId,
+  onHover,
+}: ReservationsPanelProps) {
   const { t, intlLocale } = useI18n();
   const clientId = useClientId();
   const chargers = useChargers();
@@ -45,11 +63,8 @@ export function ReservationsPanel({
   const create = useCreateReservation();
   const cancel = useCancelReservation();
 
-  const [chosenChargerId, setChosenChargerId] = React.useState<string>();
-  const [start, setStart] = React.useState(() => prefill?.startsAt ?? "");
-  const [hours, setHours] = React.useState(() => prefill?.hours ?? 1);
   const [notice, setNotice] = React.useState<Notice | null>(null);
-  const chargerId = chosenChargerId ?? chargers.data?.[0]?.id;
+  const chargerId = selectedChargerId ?? chargers.data?.[0]?.id;
   const startRef = React.useRef<HTMLButtonElement>(null);
   const [showApplied, setShowApplied] = React.useState(Boolean(prefill));
 
@@ -88,7 +103,7 @@ export function ReservationsPanel({
               time: formatDateTime(reservation.startsAt, intlLocale),
             }),
           });
-          setStart("");
+          onStartChange("");
         },
         onError: (error) => {
           setNotice({
@@ -144,7 +159,7 @@ export function ReservationsPanel({
             placeholder={t("chargerPlaceholder")}
             selectedKey={chargerId ?? null}
             onSelectionChange={(key) => {
-              setChosenChargerId(key === null ? undefined : String(key));
+              onChargerChange(key === null ? undefined : String(key));
               setShowApplied(false);
             }}
             isDisabled={!chargers.data?.length}
@@ -183,7 +198,7 @@ export function ReservationsPanel({
             label={t("start")}
             value={start}
             onChange={(value) => {
-              setStart(value);
+              onStartChange(value);
               setShowApplied(false);
             }}
           />
@@ -201,7 +216,7 @@ export function ReservationsPanel({
             aria-label={t("duration")}
             selectedKey={String(hours)}
             onSelectionChange={(key) => {
-              setHours(Number(key) || 1);
+              onHoursChange(Number(key) || 1);
               setShowApplied(false);
             }}
           >
@@ -244,7 +259,12 @@ export function ReservationsPanel({
             {mine.data.map((reservation) => (
               <li
                 key={reservation.id}
-                className="flex flex-wrap items-center justify-between gap-2 border bg-background/40 px-2.5 py-2"
+                onMouseEnter={() => onHover(reservation.id)}
+                onMouseLeave={() => onHover(null)}
+                className={cn(
+                  "flex flex-wrap items-center justify-between gap-2 border bg-background/40 px-2.5 py-2",
+                  hoveredId === reservation.id && "bg-sky-700/70 text-white",
+                )}
               >
                 <div className="min-w-0">
                   <div className="truncate text-xs font-medium">

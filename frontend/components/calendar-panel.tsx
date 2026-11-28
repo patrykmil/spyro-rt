@@ -19,11 +19,22 @@ import {
   useClientId,
   useReservations,
 } from "@/lib/queries";
+import { cn } from "@/lib/utils";
 
 const HOUR_HEIGHT = 26;
 const HOURS = Array.from({ length: 24 }, (_, hour) => hour);
 
-export function CalendarPanel() {
+type CalendarPanelProps = {
+  draft: { chargerId?: string; start: string; hours: number };
+  hoveredId: string | null;
+  onHover: (id: string | null) => void;
+};
+
+export function CalendarPanel({
+  draft,
+  hoveredId,
+  onHover,
+}: CalendarPanelProps) {
   const { t, intlLocale } = useI18n();
   const clientId = useClientId();
   const chargers = useChargers();
@@ -62,6 +73,12 @@ export function CalendarPanel() {
   const visible = (reservations.data ?? []).filter(
     (item) => filter === "all" || item.chargerId === filter,
   );
+  const draftChargerId = draft.chargerId ?? chargers.data?.[0]?.id;
+  const draftStart = draft.start ? Date.parse(draft.start) : Number.NaN;
+  const draftEnd = draftStart + draft.hours * 3_600_000;
+  const showDraft =
+    Number.isFinite(draftStart) &&
+    (filter === "all" || filter === draftChargerId);
 
   return (
     <div className="space-y-3">
@@ -142,6 +159,10 @@ export function CalendarPanel() {
                 };
               });
 
+            const draftFrom = Math.max(draftStart, day.start);
+            const draftTo = Math.min(draftEnd, day.end);
+            const hasDraft = showDraft && draftStart < day.end && draftEnd > day.start;
+
             return (
               <div
                 key={day.start}
@@ -167,17 +188,38 @@ export function CalendarPanel() {
                       title={label}
                       aria-label={label}
                       data-own={mine ? "true" : "false"}
-                      className={`absolute left-0.5 right-0.5 overflow-hidden px-1 text-[9px] leading-tight ${
-                        mine
-                          ? "bg-emerald-600 text-white"
-                          : "bg-sky-700/70 text-white"
-                      }`}
+                      onMouseEnter={() => onHover(item.id)}
+                      onMouseLeave={() => onHover(null)}
+                      className={cn(
+                        "absolute left-0.5 right-0.5 overflow-hidden px-1 text-[9px] leading-tight",
+                        hoveredId === item.id
+                          ? "bg-sky-700/70 text-white"
+                          : mine
+                            ? "bg-emerald-600 text-white"
+                            : "bg-muted-foreground/20 text-foreground",
+                      )}
                       style={{ top, height }}
                     >
                       {label}
                     </div>
                   );
                 })}
+                {hasDraft ? (
+                  <div
+                    data-slot="booking-draft"
+                    title={t("draftReservation")}
+                    className="pointer-events-none absolute left-0.5 right-0.5 overflow-hidden border border-dashed border-emerald-600 px-1 text-[9px] leading-tight text-emerald-700 dark:text-emerald-400"
+                    style={{
+                      top: ((draftFrom - day.start) / 3_600_000) * HOUR_HEIGHT,
+                      height: Math.max(
+                        ((draftTo - draftFrom) / 3_600_000) * HOUR_HEIGHT,
+                        14,
+                      ),
+                    }}
+                  >
+                    {t("draftReservation")}
+                  </div>
+                ) : null}
               </div>
             );
           })}
