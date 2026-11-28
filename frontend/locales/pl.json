@@ -43,6 +43,7 @@
   "cancelSuccess": "Rezerwacja anulowana.",
   "noReservationsInRange": "Brak rezerwacji w tym okresie.",
   "draftReservation": "Wybrany termin",
+  "onlyMine": "Wyświetlaj tylko moje rezerwacje",
   "continuesNextDay": "ciągnie się →",
   "continuedFrom": "← z poprzedniego dnia",
   "hour": "Godzina",

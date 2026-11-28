@@ -1,7 +1,10 @@
 "use client";
 
 import * as React from "react";
+import type { Reservation } from "@spyrosoft/shared";
 import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Label } from "@/components/ui/label";
 import {
   Select,
   SelectContent,
@@ -24,6 +27,56 @@ import { cn } from "@/lib/utils";
 const HOUR_HEIGHT = 26;
 const HOURS = Array.from({ length: 24 }, (_, hour) => hour);
 
+type Segment = {
+  id: string;
+  start: number;
+  end: number;
+  top: number;
+  height: number;
+  item?: Reservation;
+  draft?: boolean;
+  continued?: boolean;
+  continues?: boolean;
+};
+
+type PlacedSegment = Segment & { lane: number; lanes: number };
+
+export function layoutSegments(input: Segment[]): PlacedSegment[] {
+  const sorted = [...input].sort((a, b) => a.start - b.start || a.end - b.end);
+  const result: PlacedSegment[] = [];
+  let cluster: Segment[] = [];
+  let clusterEnd = Number.NEGATIVE_INFINITY;
+
+  function flush() {
+    const laneEnds: number[] = [];
+    const placed = cluster.map((segment) => {
+      let lane = laneEnds.findIndex((end) => end <= segment.start);
+      if (lane === -1) {
+        lane = laneEnds.length;
+        laneEnds.push(segment.end);
+      } else {
+        laneEnds[lane] = segment.end;
+      }
+      return { segment, lane };
+    });
+    for (const { segment, lane } of placed) {
+      result.push({ ...segment, lane, lanes: laneEnds.length });
+    }
+  }
+
+  for (const segment of sorted) {
+    if (cluster.length > 0 && segment.start >= clusterEnd) {
+      flush();
+      cluster = [];
+      clusterEnd = Number.NEGATIVE_INFINITY;
+    }
+    cluster.push(segment);
+    clusterEnd = Math.max(clusterEnd, segment.end);
+  }
+  if (cluster.length > 0) flush();
+  return result;
+}
+
 type CalendarPanelProps = {
   draft: { chargerId?: string; start: string; hours: number };
   hoveredId: string | null;
@@ -42,6 +95,7 @@ export function CalendarPanel({
   const chargers = useChargers();
   const reservations = useReservations();
   const [filter, setFilter] = React.useState("all");
+  const [onlyMine, setOnlyMine] = React.useState(false);
 
   const days = React.useMemo(() => {
     const first = new Date();
@@ -73,7 +127,9 @@ export function CalendarPanel({
   }
 
   const visible = (reservations.data ?? []).filter(
-    (item) => filter === "all" || item.chargerId === filter,
+    (item) =>
+      (filter === "all" || item.chargerId === filter) &&
+      (!onlyMine || item.clientId === clientId),
   );
   const draftChargerId = draft.chargerId ?? chargers.data?.[0]?.id;
   const draftStart = draft.start ? Date.parse(draft.start) : Number.NaN;
@@ -84,24 +140,35 @@ export function CalendarPanel({
 
   return (
     <div className="flex h-full flex-col gap-3 md:flex-row md:items-start">
-      <Select
-        aria-label={t("charger")}
-        className="w-44 shrink-0 md:order-2"
-        selectedKey={filter}
-        onSelectionChange={(key) => setFilter(String(key ?? "all"))}
-      >
-        <SelectTrigger className="w-44">
-          <SelectValue />
-        </SelectTrigger>
-        <SelectContent>
-          <SelectItem id="all">{t("allChargers")}</SelectItem>
-          {(chargers.data ?? []).map((charger) => (
-            <SelectItem key={charger.id} id={charger.id} textValue={charger.name}>
-              {charger.name}
-            </SelectItem>
-          ))}
-        </SelectContent>
-      </Select>
+      <div className="flex w-44 shrink-0 flex-col gap-2 md:order-2">
+        <Select
+          aria-label={t("charger")}
+          selectedKey={filter}
+          onSelectionChange={(key) => setFilter(String(key ?? "all"))}
+        >
+          <SelectTrigger className="w-full">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem id="all">{t("allChargers")}</SelectItem>
+            {(chargers.data ?? []).map((charger) => (
+              <SelectItem key={charger.id} id={charger.id} textValue={charger.name}>
+                {charger.name}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+        <div className="flex items-center gap-2">
+          <Checkbox
+            id="only-mine"
+            isSelected={onlyMine}
+            onChange={setOnlyMine}
+          />
+          <Label htmlFor="only-mine" className="cursor-pointer text-xs">
+            {t("onlyMine")}
+          </Label>
+        </div>
+      </div>
 
       <div className="flex min-h-0 min-w-0 flex-1 flex-col space-y-3 self-stretch md:order-1">
         {visible.length === 0 ? (
@@ -111,129 +178,144 @@ export function CalendarPanel({
         ) : null}
 
         <ScrollArea className="min-h-0 max-h-96 w-full md:max-h-none md:flex-1">
-        <div className="grid min-w-[560px] grid-cols-[40px_repeat(3,minmax(0,1fr))] gap-2">
-          <div />
-          {days.map((day) => (
-            <div
-              key={day.start}
-              className="truncate border-b pb-1 text-[11px] font-medium capitalize"
-            >
-              {formatDate(new Date(day.start), intlLocale, {
-                weekday: "short",
-                day: "numeric",
-                month: "short",
-              })}
-            </div>
-          ))}
-
-          <div className="relative" style={{ height: 24 * HOUR_HEIGHT }}>
-            {HOURS.map((hour) => (
-              <div
-                key={hour}
-                className="absolute right-1 -translate-y-1/2 font-mono text-[9px] text-muted-foreground"
-                style={{ top: hour * HOUR_HEIGHT }}
-              >
-                {formatHour(hour)}
-              </div>
-            ))}
-          </div>
-
-          {days.map((day) => {
-            const blocks = visible
-              .filter((item) => {
-                const start = Date.parse(item.startsAt);
-                const end = Date.parse(item.endsAt);
-                return start < day.end && end > day.start;
-              })
-              .map((item) => {
-                const start = Math.max(Date.parse(item.startsAt), day.start);
-                const end = Math.min(Date.parse(item.endsAt), day.end);
-                return {
-                  item,
-                  top: ((start - day.start) / 3_600_000) * HOUR_HEIGHT,
-                  height: Math.max(
-                    ((end - start) / 3_600_000) * HOUR_HEIGHT,
-                    14,
-                  ),
-                  continued: Date.parse(item.startsAt) < day.start,
-                  continues: Date.parse(item.endsAt) > day.end,
-                };
-              });
-
-            const draftFrom = Math.max(draftStart, day.start);
-            const draftTo = Math.min(draftEnd, day.end);
-            const hasDraft = showDraft && draftStart < day.end && draftEnd > day.start;
-
-            return (
+          <div className="grid min-w-[560px] grid-cols-[40px_repeat(3,minmax(0,1fr))] gap-2">
+            <div />
+            {days.map((day) => (
               <div
                 key={day.start}
-                className="relative border-l"
-                style={{
-                  height: 24 * HOUR_HEIGHT,
-                  backgroundImage: `repeating-linear-gradient(to bottom, var(--color-border) 0 1px, transparent 1px ${HOUR_HEIGHT}px)`,
-                }}
+                className="truncate border-b pb-1 text-[11px] font-medium capitalize"
               >
-                {blocks.map(({ item, top, height, continued, continues }) => {
-                  const mine = Boolean(clientId && item.clientId === clientId);
-                  const label = [
-                    chargers.data?.find((charger) => charger.id === item.chargerId)?.name ?? item.chargerId,
-                    formatTime(item.startsAt, intlLocale),
-                    continued ? t("continuedFrom") : "",
-                    continues ? t("continuesNextDay") : "",
-                  ]
-                    .filter(Boolean)
-                    .join(" · ");
-                  return (
-                    <div
-                      key={item.id}
-                      title={label}
-                      aria-label={label}
-                      data-own={mine ? "true" : "false"}
-                      onMouseEnter={() => {
-                        if (mine) onHover(item.id);
-                      }}
-                      onMouseLeave={() => {
-                        if (mine) onHover(null);
-                      }}
-                      className={cn(
-                        "absolute left-0.5 right-0.5 overflow-hidden px-1 text-[9px] leading-tight",
-                        mine && hoveredId === item.id
-                          ? "bg-sky-700/70 text-white"
-                          : mine
-                            ? "bg-emerald-600 text-white"
-                            : "bg-muted-foreground/20 text-foreground",
-                      )}
-                      style={{ top, height }}
-                    >
-                      {label}
-                    </div>
-                  );
+                {formatDate(new Date(day.start), intlLocale, {
+                  weekday: "short",
+                  day: "numeric",
+                  month: "short",
                 })}
-                {hasDraft ? (
-                  <div
-                    data-slot="booking-draft"
-                    title={t("draftReservation")}
-                    className={cn(
-                      "pointer-events-none absolute left-0.5 right-0.5 overflow-hidden border-2 border-dashed px-1 text-[11px] leading-tight backdrop-blur-[1px]",
-                      draftInvalid
-                        ? "border-destructive bg-destructive/10 text-destructive"
-                        : "border-emerald-600 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400",
-                    )}
-                    style={{
-                      top: ((draftFrom - day.start) / 3_600_000) * HOUR_HEIGHT,
-                      height: Math.max(
-                        ((draftTo - draftFrom) / 3_600_000) * HOUR_HEIGHT,
-                        14,
-                      ),
-                    }}
-                  >
-                    {t("draftReservation")}
-                  </div>
-                ) : null}
               </div>
-            );
-          })}
-        </div>
+            ))}
+
+            <div className="relative" style={{ height: 24 * HOUR_HEIGHT }}>
+              {HOURS.map((hour) => (
+                <div
+                  key={hour}
+                  className="absolute right-1 -translate-y-1/2 font-mono text-[9px] text-muted-foreground"
+                  style={{ top: hour * HOUR_HEIGHT }}
+                >
+                  {formatHour(hour)}
+                </div>
+              ))}
+            </div>
+
+            {days.map((day) => {
+              const segments: Segment[] = [];
+
+              for (const item of visible) {
+                const itemStart = Date.parse(item.startsAt);
+                const itemEnd = Date.parse(item.endsAt);
+                if (itemStart >= day.end || itemEnd <= day.start) continue;
+                const start = Math.max(itemStart, day.start);
+                const end = Math.min(itemEnd, day.end);
+                segments.push({
+                  id: item.id,
+                  start,
+                  end,
+                  top: ((start - day.start) / 3_600_000) * HOUR_HEIGHT,
+                  height: Math.max(((end - start) / 3_600_000) * HOUR_HEIGHT, 14),
+                  item,
+                  continued: itemStart < day.start,
+                  continues: itemEnd > day.end,
+                });
+              }
+
+              if (showDraft && draftStart < day.end && draftEnd > day.start) {
+                const start = Math.max(draftStart, day.start);
+                const end = Math.min(draftEnd, day.end);
+                segments.push({
+                  id: "draft",
+                  start,
+                  end,
+                  top: ((start - day.start) / 3_600_000) * HOUR_HEIGHT,
+                  height: Math.max(((end - start) / 3_600_000) * HOUR_HEIGHT, 14),
+                  draft: true,
+                });
+              }
+
+              return (
+                <div
+                  key={day.start}
+                  className="relative border-l"
+                  style={{
+                    height: 24 * HOUR_HEIGHT,
+                    backgroundImage: `repeating-linear-gradient(to bottom, var(--color-border) 0 1px, transparent 1px ${HOUR_HEIGHT}px)`,
+                  }}
+                >
+                  {layoutSegments(segments).map((segment) => {
+                    const position = {
+                      top: segment.top,
+                      height: segment.height,
+                      left: `calc(${(segment.lane / segment.lanes) * 100}% + 2px)`,
+                      width: `calc(${100 / segment.lanes}% - 4px)`,
+                    };
+
+                    if (segment.draft) {
+                      return (
+                        <div
+                          key="draft"
+                          data-slot="booking-draft"
+                          title={t("draftReservation")}
+                          className={cn(
+                            "pointer-events-none absolute overflow-hidden border-2 border-dashed px-1 text-[11px] leading-tight backdrop-blur-[1px]",
+                            draftInvalid
+                              ? "border-destructive bg-destructive/10 text-destructive"
+                              : "border-emerald-600 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400",
+                          )}
+                          style={position}
+                        >
+                          {t("draftReservation")}
+                        </div>
+                      );
+                    }
+
+                    const item = segment.item!;
+                    const mine = Boolean(clientId && item.clientId === clientId);
+                    const label = [
+                      chargers.data?.find((charger) => charger.id === item.chargerId)?.name ?? item.chargerId,
+                      formatTime(item.startsAt, intlLocale),
+                      segment.continued ? t("continuedFrom") : "",
+                      segment.continues ? t("continuesNextDay") : "",
+                    ]
+                      .filter(Boolean)
+                      .join(" · ");
+
+                    return (
+                      <div
+                        key={item.id}
+                        title={label}
+                        aria-label={label}
+                        data-own={mine ? "true" : "false"}
+                        onMouseEnter={() => {
+                          if (mine) onHover(item.id);
+                        }}
+                        onMouseLeave={() => {
+                          if (mine) onHover(null);
+                        }}
+                        className={cn(
+                          "absolute overflow-hidden px-1 text-[9px] leading-tight",
+                          mine && hoveredId === item.id
+                            ? "bg-sky-700/70 text-white"
+                            : mine
+                              ? "bg-emerald-600 text-white"
+                              : "bg-muted-foreground/20 text-foreground",
+                        )}
+                        style={position}
+                      >
+                        {label}
+                      </div>
+                    );
+                  })}
+                </div>
+              );
+            })}
+          </div>
         </ScrollArea>
       </div>
     </div>

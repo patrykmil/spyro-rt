@@ -43,6 +43,7 @@
   "cancelSuccess": "Reservation cancelled.",
   "noReservationsInRange": "No reservations in this period.",
   "draftReservation": "Selected slot",
+  "onlyMine": "Show only my reservations",
   "continuesNextDay": "continues →",
   "continuedFrom": "← continued",
   "hour": "Hour",

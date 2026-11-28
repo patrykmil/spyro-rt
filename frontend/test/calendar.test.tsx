@@ -1,5 +1,6 @@
 import { fireEvent, screen, waitFor } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
+import { layoutSegments } from "@/components/calendar-panel";
 import { Dashboard } from "@/components/dashboard";
 import {
   OTHER_CLIENT_ID,
@@ -17,7 +18,9 @@ describe("reservation calendar", () => {
     });
     expect(screen.getAllByText(/Charger B · \d{2}:\d{2}/).length).toBeGreaterThan(0);
     const filter = screen.getByRole("button", { name: /All chargers/ });
-    expect(filter.closest('[data-slot="select"]')).toHaveClass("md:order-2");
+    expect(filter.closest('[data-slot="select"]')?.parentElement).toHaveClass(
+      "md:order-2",
+    );
   });
 
   it("greys out other users and links hover with the booking list", async () => {
@@ -69,5 +72,40 @@ describe("reservation calendar", () => {
       "data-variant",
       "destructive",
     );
+  });
+
+  it("shows only my reservations when the checkbox is on", async () => {
+    renderApp(<Dashboard />);
+    expect(await screen.findByText(/Charger B · \d{2}:\d{2}/)).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("checkbox"));
+
+    await waitFor(() =>
+      expect(screen.queryByText(/Charger B · \d{2}:\d{2}/)).not.toBeInTheDocument(),
+    );
+    expect(screen.getByText(/Charger A · \d{2}:\d{2}/)).toBeInTheDocument();
+  });
+});
+
+describe("segment layout", () => {
+  it("places overlapping segments side by side", () => {
+    const result = layoutSegments([
+      { id: "a", start: 0, end: 60, top: 0, height: 10 },
+      { id: "b", start: 30, end: 90, top: 0, height: 10 },
+      { id: "c", start: 120, end: 180, top: 0, height: 10 },
+    ]);
+
+    expect(result.find((item) => item.id === "a")).toMatchObject({
+      lane: 0,
+      lanes: 2,
+    });
+    expect(result.find((item) => item.id === "b")).toMatchObject({
+      lane: 1,
+      lanes: 2,
+    });
+    expect(result.find((item) => item.id === "c")).toMatchObject({
+      lane: 0,
+      lanes: 1,
+    });
   });
 });
