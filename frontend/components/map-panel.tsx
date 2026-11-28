@@ -60,12 +60,7 @@ export function MapPanel({
     void import("leaflet").then((L) => {
       if (cancelled || !host.current || map.current) return;
       leaflet.current = L;
-      const instance = L.map(host.current, { scrollWheelZoom: false }).setView(
-        [53.4, -2.5],
-        5,
-      );
-      instance.on("focus", () => instance.scrollWheelZoom.enable());
-      instance.on("blur", () => instance.scrollWheelZoom.disable());
+      const instance = L.map(host.current).setView([53.4, -2.5], 5);
       map.current = instance;
       setReady(true);
     });

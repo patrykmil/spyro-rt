@@ -1,4 +1,4 @@
-import { fireEvent, screen } from "@testing-library/react";
+import { fireEvent, screen, waitFor } from "@testing-library/react";
 import { http, HttpResponse } from "msw";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { Dashboard } from "@/components/dashboard";
@@ -42,6 +42,23 @@ describe("charger map", () => {
     fireEvent.click(screen.getByRole("button", { name: "Calendar" }));
     fireEvent.click(screen.getByRole("button", { name: "Map" }));
     expect(geo).toHaveBeenCalledTimes(1);
+  });
+
+  it("zooms on mouse wheel over the map without clicking", async () => {
+    stubLocation(53.4808, -2.2426);
+    renderApp(<Dashboard />);
+    fireEvent.click(screen.getByRole("button", { name: "Choose on map" }));
+
+    const mapEl = await screen.findByLabelText("Charger map");
+    await waitFor(() => expect(mapEl).toHaveClass("leaflet-container"));
+    // delta 0 keeps Leaflet from scheduling a real zoom in jsdom; the handler
+    // still intercepts the wheel event, which is what "hover to zoom" needs.
+    const wheel = new WheelEvent("wheel", {
+      deltaY: 0,
+      bubbles: true,
+      cancelable: true,
+    });
+    expect(mapEl.dispatchEvent(wheel)).toBe(false);
   });
 
   it("sorts chargers by distance and shows distances", async () => {
