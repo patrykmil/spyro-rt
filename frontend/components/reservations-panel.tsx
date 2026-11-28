@@ -174,11 +174,12 @@ export function ReservationsPanel({
           event.preventDefault();
           submit();
         }}
-        className="grid gap-3 sm:grid-cols-2"
+        className="grid gap-x-3 gap-y-1 sm:grid-cols-2"
       >
         <div className="space-y-1.5 sm:order-2">
           <span className="text-xs">{t("charger")}</span>
           <Select
+            className="w-full"
             aria-label={t("charger")}
             placeholder={t("chargerPlaceholder")}
             selectedKey={chargerId ?? null}

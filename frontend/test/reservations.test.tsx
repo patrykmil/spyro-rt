@@ -70,6 +70,18 @@ describe("reservations", () => {
     expect(entry!.querySelector(".tabular-nums")).toHaveClass("text-white/80");
   });
 
+  it("tightens form rows and stretches the charger select", async () => {
+    renderApp(<Dashboard />);
+    const form = document.querySelector("form");
+    expect(form).toHaveClass("gap-x-3", "gap-y-1");
+    expect(form).not.toHaveClass("gap-3");
+
+    const trigger = await screen.findByRole("button", {
+      name: /London - Westminster/,
+    });
+    expect(trigger.closest('[data-slot="select"]')).toHaveClass("w-full");
+  });
+
   it("cancels an own reservation and refreshes the list", async () => {
     renderApp(<Dashboard />);
 
