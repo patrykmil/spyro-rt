@@ -22,6 +22,25 @@ type MapPanelProps = {
   onSelect: (id: string) => void;
 };
 
+type Coordinates = { latitude: number; longitude: number };
+
+export function fitCoordinates(
+  chargers: Charger[],
+  origin: Coordinates | null,
+): [number, number][] {
+  if (!chargers.length) return [];
+  if (!origin) {
+    return chargers.map((charger) => [charger.latitude, charger.longitude] as [number, number]);
+  }
+  const closest = [...chargers]
+    .sort((a, b) => distanceKm(origin, a) - distanceKm(origin, b))
+    .slice(0, 3);
+  return [
+    [origin.latitude, origin.longitude],
+    ...closest.map((charger) => [charger.latitude, charger.longitude] as [number, number]),
+  ];
+}
+
 export function MapPanel({
   chargers,
   selectedId,
@@ -35,7 +54,7 @@ export function MapPanel({
   const map = React.useRef<LeafletMap | null>(null);
   const tiles = React.useRef<TileLayer | null>(null);
   const markers = React.useRef<CircleMarker[]>([]);
-  const fitted = React.useRef(false);
+  const fittedWith = React.useRef<"all" | "location" | null>(null);
   const [ready, setReady] = React.useState(false);
 
   const origin = React.useMemo(
@@ -112,14 +131,14 @@ export function MapPanel({
       );
     }
 
-    if (!fitted.current && chargers.length) {
-      fitted.current = true;
-      const points: [number, number][] = chargers.map((charger) => [
-        charger.latitude,
-        charger.longitude,
-      ]);
-      if (origin) points.push([origin.latitude, origin.longitude]);
-      instance.fitBounds(L.latLngBounds(points), { padding: [24, 24] });
+    const points = fitCoordinates(chargers, origin);
+    const fitKey = origin ? "location" : "all";
+    if (points.length && fittedWith.current !== fitKey) {
+      fittedWith.current = fitKey;
+      instance.fitBounds(L.latLngBounds(points), {
+        padding: [32, 32],
+        maxZoom: 12,
+      });
     }
   }, [ready, chargers, selectedId, origin, onSelect, t, intlLocale]);
 
@@ -137,10 +156,6 @@ export function MapPanel({
       tiles.current = null;
     };
   }, [ready, resolvedTheme]);
-
-  React.useEffect(() => {
-    if (ready && origin) map.current?.setView([origin.latitude, origin.longitude], 6);
-  }, [ready, origin]);
 
   return (
     <div className="flex h-full flex-col gap-2">

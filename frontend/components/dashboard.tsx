@@ -6,6 +6,7 @@ import {
   RiCalendarScheduleLine,
   RiFlashlightLine,
   RiLeafLine,
+  RiMapPinLine,
   RiTimeLine,
 } from "@remixicon/react";
 import type { ChargingWindow } from "@spyrosoft/shared";
@@ -153,7 +154,17 @@ export function Dashboard() {
         <Panel
           index="04"
           title={t("panelCalendar")}
-          icon={<RiCalendarScheduleLine className="size-4" />}
+          icon={
+            view === "map" ? (
+              <RiMapPinLine className="size-4" role="img" aria-label={t("mapTab")} />
+            ) : (
+              <RiCalendarScheduleLine
+                className="size-4"
+                role="img"
+                aria-label={t("calendarTab")}
+              />
+            )
+          }
           className="lg:col-span-7"
         >
           <div className="flex h-[28rem] flex-col md:h-[34rem]">
