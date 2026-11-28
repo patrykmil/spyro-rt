@@ -27,6 +27,52 @@ import { cn } from "@/lib/utils";
 const HOUR_HEIGHT = 26;
 const HOURS = Array.from({ length: 24 }, (_, hour) => hour);
 
+const SETTINGS_KEY = "green-charging-calendar-preferences";
+
+type CalendarSettings = { filter: string; onlyMine: boolean };
+
+const DEFAULT_SETTINGS: CalendarSettings = { filter: "all", onlyMine: false };
+const listeners = new Set<() => void>();
+let settings = DEFAULT_SETTINGS;
+let cachedRaw: string | null = null;
+
+function parseSettings(raw: string | null): CalendarSettings {
+  if (!raw) return DEFAULT_SETTINGS;
+  try {
+    const value = JSON.parse(raw) as Partial<CalendarSettings>;
+    return {
+      filter: typeof value.filter === "string" ? value.filter : DEFAULT_SETTINGS.filter,
+      onlyMine: value.onlyMine === true,
+    };
+  } catch {
+    return DEFAULT_SETTINGS;
+  }
+}
+
+function subscribeSettings(listener: () => void) {
+  listeners.add(listener);
+  return () => {
+    listeners.delete(listener);
+  };
+}
+
+function getSettings() {
+  if (typeof window === "undefined") return DEFAULT_SETTINGS;
+  const raw = window.localStorage.getItem(SETTINGS_KEY);
+  if (raw !== cachedRaw) {
+    cachedRaw = raw;
+    settings = parseSettings(raw);
+  }
+  return settings;
+}
+
+function updateSettings(next: Partial<CalendarSettings>) {
+  settings = { ...getSettings(), ...next };
+  cachedRaw = JSON.stringify(settings);
+  window.localStorage.setItem(SETTINGS_KEY, cachedRaw);
+  for (const listener of listeners) listener();
+}
+
 type Segment = {
   id: string;
   start: number;
@@ -94,8 +140,12 @@ export function CalendarPanel({
   const clientId = useClientId();
   const chargers = useChargers();
   const reservations = useReservations();
-  const [filter, setFilter] = React.useState("all");
-  const [onlyMine, setOnlyMine] = React.useState(false);
+  const preferences = React.useSyncExternalStore(
+    subscribeSettings,
+    getSettings,
+    () => DEFAULT_SETTINGS,
+  );
+  const { filter, onlyMine } = preferences;
 
   const days = React.useMemo(() => {
     const first = new Date();
@@ -144,7 +194,9 @@ export function CalendarPanel({
         <Select
           aria-label={t("charger")}
           selectedKey={filter}
-          onSelectionChange={(key) => setFilter(String(key ?? "all"))}
+          onSelectionChange={(key) =>
+            updateSettings({ filter: String(key ?? "all") })
+          }
         >
           <SelectTrigger className="w-full">
             <SelectValue />
@@ -162,7 +214,7 @@ export function CalendarPanel({
           <Checkbox
             id="only-mine"
             isSelected={onlyMine}
-            onChange={setOnlyMine}
+            onChange={(checked) => updateSettings({ onlyMine: checked })}
           />
           <Label htmlFor="only-mine" className="cursor-pointer text-xs">
             {t("onlyMine")}

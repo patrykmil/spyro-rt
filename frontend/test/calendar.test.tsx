@@ -74,6 +74,28 @@ describe("reservation calendar", () => {
     );
   });
 
+  it("persists the filter and checkbox across remounts", async () => {
+    const view = renderApp(<Dashboard />);
+    fireEvent.click(await screen.findByRole("checkbox"));
+    await waitFor(() =>
+      expect(screen.queryByText(/Charger B · \d{2}:\d{2}/)).not.toBeInTheDocument(),
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: /All chargers/ }));
+    fireEvent.click(await screen.findByRole("option", { name: "Charger B" }));
+    await waitFor(() =>
+      expect(
+        window.localStorage.getItem("green-charging-calendar-preferences"),
+      ).toContain('"filter":"22222222-2222-4222-8222-222222222222"'),
+    );
+
+    view.unmount();
+    renderApp(<Dashboard />);
+
+    expect(await screen.findByRole("checkbox")).toBeChecked();
+    expect(screen.getByRole("button", { name: /Charger B/ })).toBeInTheDocument();
+  });
+
   it("shows only my reservations when the checkbox is on", async () => {
     renderApp(<Dashboard />);
     expect(await screen.findByText(/Charger B · \d{2}:\d{2}/)).toBeInTheDocument();

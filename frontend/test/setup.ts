@@ -23,6 +23,7 @@ beforeEach(() => {
   resetState();
   window.localStorage.setItem("green-charging-client-id", TEST_CLIENT_ID);
   window.localStorage.setItem("green-charging-locale", "en");
+  window.localStorage.removeItem("green-charging-calendar-preferences");
 });
 
 afterEach(() => {
