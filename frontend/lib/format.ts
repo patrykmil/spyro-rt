@@ -36,14 +36,18 @@ export function formatTime(value: string | Date, intlLocale: string): string {
   return new Intl.DateTimeFormat(intlLocale, {
     hour: "2-digit",
     minute: "2-digit",
-    hour12: false,
+    hourCycle: "h23",
   }).format(new Date(value));
 }
 
 export function formatDateTime(value: string | Date, intlLocale: string): string {
   return new Intl.DateTimeFormat(intlLocale, {
-    dateStyle: "medium",
-    timeStyle: "short",
+    day: "2-digit",
+    month: "short",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
   }).format(new Date(value));
 }
 
@@ -62,6 +66,13 @@ export function toInputValue(value: string | Date): string {
   const date = new Date(value);
   const pad = (part: number) => String(part).padStart(2, "0");
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
+}
+
+export function minInputValue(): string {
+  const date = new Date();
+  date.setSeconds(0, 0);
+  date.setMinutes(date.getMinutes() < 30 ? 0 : 30);
+  return toInputValue(date);
 }
 
 export function reservationRange(): { from: string; to: string } {

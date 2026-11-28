@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -14,8 +15,13 @@ import {
 } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ApiError } from "@/lib/api";
-import { formatDateTime, toInputValue } from "@/lib/format";
+import {
+  formatDateTime,
+  minInputValue,
+  toInputValue,
+} from "@/lib/format";
 import { errorKey, useI18n } from "@/lib/i18n";
+import { cn } from "@/lib/utils";
 import {
   useCancelReservation,
   useChargers,
@@ -51,6 +57,12 @@ export function ReservationsPanel({
   const [hours, setHours] = React.useState(() => prefill?.hours ?? 1);
   const [notice, setNotice] = React.useState<Notice | null>(null);
   const chargerId = chosenChargerId ?? chargers.data?.[0]?.id;
+  const startRef = React.useRef<HTMLInputElement>(null);
+  const flash = Boolean(prefill);
+
+  React.useEffect(() => {
+    if (prefill) startRef.current?.focus();
+  }, [prefill]);
 
   const chargerName = (id: string) =>
     chargers.data?.find((charger) => charger.id === id)?.name ?? id;
@@ -115,7 +127,14 @@ export function ReservationsPanel({
 
   return (
     <div className="space-y-4">
-      <p className="text-muted-foreground">{t("bookingSubtitle")}</p>
+      <p className="text-muted-foreground">
+        {t("bookingSubtitle")}
+        {flash ? (
+          <Badge variant="secondary" className="ml-2 field-flash">
+            {t("windowApplied")}
+          </Badge>
+        ) : null}
+      </p>
 
       <form
         onSubmit={(event) => {
@@ -156,13 +175,20 @@ export function ReservationsPanel({
           ) : null}
         </div>
 
-        <div className="space-y-1.5">
+        <div
+          className={cn(
+            "-mx-1 space-y-1.5 px-1 py-0.5",
+            flash && "field-flash",
+          )}
+        >
           <Label htmlFor="reservation-start">{t("start")}</Label>
           <Input
             id="reservation-start"
+            ref={startRef}
             type="datetime-local"
+            lang={intlLocale}
             step={1800}
-            min={toInputValue(new Date())}
+            min={minInputValue()}
             value={start}
             onChange={(event) => setStart(event.target.value)}
             required
@@ -170,7 +196,12 @@ export function ReservationsPanel({
           <p className="text-[10px] text-muted-foreground">{t("startHint")}</p>
         </div>
 
-        <div className="space-y-1.5">
+        <div
+          className={cn(
+            "-mx-1 space-y-1.5 px-1 py-0.5",
+            flash && "field-flash",
+          )}
+        >
           <span className="text-xs">{t("duration")}</span>
           <Select
             aria-label={t("duration")}

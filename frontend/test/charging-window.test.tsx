@@ -20,6 +20,9 @@ describe("charging window", () => {
     await waitFor(() => expect(start.value).toMatch(/T\d{2}:00$/));
     expect(start.value).toBeTruthy();
     expect(toInputValue(new Date(`${start.value}:00`))).toBe(start.value);
+    expect(start).toHaveFocus();
+    expect(start.getAttribute("min")).toMatch(/T\d{2}:(00|30)$/);
+    expect(screen.getByText("Recommended window applied")).toBeInTheDocument();
   });
 
   it("shows a translated message when no complete window exists", async () => {

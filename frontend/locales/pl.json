@@ -18,6 +18,7 @@
   "windowEnd": "Koniec",
   "windowSlots": "Na podstawie {count} półgodzinnych interwałów",
   "useWindow": "Użyj tego okna",
+  "windowApplied": "Zastosowano zalecane okno",
   "noWindow": "Brak pełnego okna w prognozie. Spróbuj krótszego czasu ładowania.",
   "windowHint": "Wybierz czas ładowania, aby zobaczyć najczystsze okno.",
   "bookingSubtitle": "Wybierz ładowarkę, początek i czas trwania od 1 do 6 godzin.",

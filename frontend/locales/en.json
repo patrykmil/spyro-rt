@@ -18,6 +18,7 @@
   "windowEnd": "End",
   "windowSlots": "Based on {count} half-hour intervals",
   "useWindow": "Use this window",
+  "windowApplied": "Recommended window applied",
   "noWindow": "No complete window in the forecast. Try a shorter duration.",
   "windowHint": "Choose a duration to find the cleanest window.",
   "bookingSubtitle": "Pick a charger, a start time and a duration of 1–6 hours.",
