@@ -18,17 +18,31 @@ import {
   ReservationsPanel,
   type BookingPrefill,
 } from "@/components/reservations-panel";
-import { Badge } from "@/components/ui/badge";
 import { useI18n } from "@/lib/i18n";
 
 export function Dashboard() {
-  const { t } = useI18n();
+  const { t, intlLocale } = useI18n();
   const zone = React.useSyncExternalStore(
     () => () => {},
     () => Intl.DateTimeFormat().resolvedOptions().timeZone,
     () => "",
   );
+  const [, setTick] = React.useState(0);
   const [prefill, setPrefill] = React.useState<BookingPrefill | null>(null);
+
+  React.useEffect(() => {
+    const timer = window.setInterval(() => setTick((value) => value + 1), 30_000);
+    return () => window.clearInterval(timer);
+  }, []);
+
+  const clock = zone
+    ? new Intl.DateTimeFormat(intlLocale, {
+        hour: "2-digit",
+        minute: "2-digit",
+        hourCycle: "h23",
+        timeZone: zone,
+      }).format(new Date())
+    : "";
 
   function useWindow(window: ChargingWindow) {
     setPrefill({
@@ -57,9 +71,9 @@ export function Dashboard() {
           </div>
           <div className="flex items-center gap-2">
             {zone ? (
-              <Badge variant="outline" className="hidden sm:inline-flex">
-                {t("timezoneNote", { zone })}
-              </Badge>
+              <span className="hidden text-[10px] text-muted-foreground tabular-nums sm:inline">
+                {clock} · {zone}
+              </span>
             ) : null}
             <LocaleSwitcher />
             <ThemeToggle />

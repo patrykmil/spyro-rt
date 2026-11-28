@@ -59,7 +59,7 @@ export function ChargingWindowPanel({
           </AlertDescription>
         </Alert>
       ) : (
-        <div className="flex flex-col gap-3 border bg-background/40 p-3 ring-1 ring-emerald-500/40">
+        <div className="flex flex-col gap-3 bg-background/40 p-3">
           <div className="flex items-baseline gap-2">
             <span className="text-3xl font-semibold tabular-nums text-emerald-600 dark:text-emerald-400">
               {formatPercent(data.cleanShare, intlLocale)}

@@ -51,7 +51,7 @@ export function ReservationsPanel({
   const [notice, setNotice] = React.useState<Notice | null>(null);
   const chargerId = chosenChargerId ?? chargers.data?.[0]?.id;
   const startRef = React.useRef<HTMLButtonElement>(null);
-  const flash = Boolean(prefill);
+  const [showApplied, setShowApplied] = React.useState(Boolean(prefill));
 
   React.useEffect(() => {
     if (prefill) startRef.current?.focus();
@@ -80,6 +80,7 @@ export function ReservationsPanel({
       },
       {
         onSuccess: (reservation) => {
+          setShowApplied(false);
           setNotice({
             kind: "success",
             text: t("bookingSuccess", {
@@ -122,7 +123,7 @@ export function ReservationsPanel({
     <div className="space-y-4">
       <p className="text-muted-foreground">
         {t("bookingSubtitle")}
-        {flash ? (
+        {showApplied ? (
           <Badge variant="secondary" className="ml-2 field-flash">
             {t("windowApplied")}
           </Badge>
@@ -142,9 +143,10 @@ export function ReservationsPanel({
             aria-label={t("charger")}
             placeholder={t("chargerPlaceholder")}
             selectedKey={chargerId ?? null}
-            onSelectionChange={(key) =>
-              setChosenChargerId(key === null ? undefined : String(key))
-            }
+            onSelectionChange={(key) => {
+              setChosenChargerId(key === null ? undefined : String(key));
+              setShowApplied(false);
+            }}
             isDisabled={!chargers.data?.length}
           >
             <SelectTrigger>
@@ -171,7 +173,7 @@ export function ReservationsPanel({
         <div
           className={cn(
             "-mx-1 space-y-1.5 px-1 py-0.5",
-            flash && "field-flash",
+            showApplied && "field-flash",
           )}
         >
           <span className="text-xs">{t("start")}</span>
@@ -180,7 +182,10 @@ export function ReservationsPanel({
             buttonRef={startRef}
             label={t("start")}
             value={start}
-            onChange={setStart}
+            onChange={(value) => {
+              setStart(value);
+              setShowApplied(false);
+            }}
           />
           <p className="text-[10px] text-muted-foreground">{t("startHint")}</p>
         </div>
@@ -188,14 +193,17 @@ export function ReservationsPanel({
         <div
           className={cn(
             "-mx-1 space-y-1.5 px-1 py-0.5",
-            flash && "field-flash",
+            showApplied && "field-flash",
           )}
         >
           <span className="text-xs">{t("duration")}</span>
           <Select
             aria-label={t("duration")}
             selectedKey={String(hours)}
-            onSelectionChange={(key) => setHours(Number(key) || 1)}
+            onSelectionChange={(key) => {
+              setHours(Number(key) || 1);
+              setShowApplied(false);
+            }}
           >
             <SelectTrigger>
               <SelectValue />

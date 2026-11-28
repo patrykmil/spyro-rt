@@ -23,6 +23,24 @@ describe("reservations", () => {
     );
     expect(state.reservations).toHaveLength(3);
     expect(state.reservations[2]?.chargerId).toBe(TEST_CHARGER_ID);
+    expect(
+      screen.queryByText("Recommended window applied"),
+    ).not.toBeInTheDocument();
+  });
+
+  it("hides the applied badge when reservation parameters change", async () => {
+    renderApp(<Dashboard />);
+    await fillFromRecommendedWindow();
+    expect(screen.getByText("Recommended window applied")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: /Duration/ }));
+    fireEvent.click(await screen.findByRole("option", { name: "3 h" }));
+
+    await waitFor(() =>
+      expect(
+        screen.queryByText("Recommended window applied"),
+      ).not.toBeInTheDocument(),
+    );
   });
 
   it("maps a conflict code to a localized message", async () => {
