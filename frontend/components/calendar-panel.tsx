@@ -83,7 +83,7 @@ export function CalendarPanel({
     (filter === "all" || filter === draftChargerId);
 
   return (
-    <div className="flex flex-col gap-3 md:flex-row md:items-start">
+    <div className="flex h-full flex-col gap-3 md:flex-row md:items-start">
       <Select
         aria-label={t("charger")}
         className="w-44 shrink-0 md:order-2"
@@ -103,14 +103,14 @@ export function CalendarPanel({
         </SelectContent>
       </Select>
 
-      <div className="min-w-0 flex-1 space-y-3 md:order-1">
+      <div className="flex min-h-0 min-w-0 flex-1 flex-col space-y-3 self-stretch md:order-1">
         {visible.length === 0 ? (
           <p className="text-xs text-muted-foreground">
             {t("noReservationsInRange")}
           </p>
         ) : null}
 
-        <ScrollArea className="max-h-96 w-full">
+        <ScrollArea className="min-h-0 max-h-96 w-full md:max-h-none md:flex-1">
         <div className="grid min-w-[560px] grid-cols-[40px_repeat(3,minmax(0,1fr))] gap-2">
           <div />
           {days.map((day) => (
