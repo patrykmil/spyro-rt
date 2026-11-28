@@ -154,7 +154,7 @@ export function ReservationsPanel({
         }}
         className="grid gap-3 sm:grid-cols-2"
       >
-        <div className="space-y-1.5">
+        <div className="space-y-1.5 sm:order-2">
           <span className="text-xs">{t("charger")}</span>
           <Select
             aria-label={t("charger")}
@@ -189,7 +189,7 @@ export function ReservationsPanel({
 
         <div
           className={cn(
-            "-mx-1 space-y-1.5 px-1 py-0.5",
+            "-mx-1 space-y-1.5 px-1 py-0.5 sm:order-1",
             showApplied && "field-flash",
           )}
         >
@@ -204,12 +204,11 @@ export function ReservationsPanel({
               setShowApplied(false);
             }}
           />
-          <p className="text-[10px] text-muted-foreground">{t("startHint")}</p>
         </div>
 
         <div
           className={cn(
-            "-mx-1 space-y-1.5 px-1 py-0.5",
+            "-mx-1 space-y-1.5 px-1 py-0.5 sm:order-3",
             showApplied && "field-flash",
           )}
         >
@@ -235,7 +234,7 @@ export function ReservationsPanel({
           </Select>
         </div>
 
-        <div className="flex items-end">
+        <div className="flex items-end sm:order-4">
           <Button
             type="button"
             onClick={submit}

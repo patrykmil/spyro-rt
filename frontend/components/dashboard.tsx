@@ -86,9 +86,6 @@ export function Dashboard() {
               <h1 className="truncate text-sm font-semibold tracking-tight">
                 {t("appTitle")}
               </h1>
-              <p className="truncate text-[10px] text-muted-foreground">
-                {t("appSubtitle")}
-              </p>
             </div>
           </div>
           <div className="flex items-center gap-2">
