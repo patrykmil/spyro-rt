@@ -29,6 +29,7 @@
   "startHint": "Choose a date and time in your local timezone.",
   "pickDate": "Pick a date",
   "time": "Time",
+  "minute": "Minute",
   "duration": "Duration",
   "durationUnit": "{count} h",
   "reserve": "Reserve",

@@ -1,21 +1,18 @@
 "use client";
 
 import * as React from "react";
-import {
-  CalendarDate,
-  getLocalTimeZone,
-  Time,
-} from "@internationalized/date";
+import { CalendarDate, getLocalTimeZone } from "@internationalized/date";
 import { RiCalendarLine } from "@remixicon/react";
-import {
-  DateInput,
-  DateSegment,
-  Label,
-  TimeField,
-} from "react-aria-components";
 import { Button } from "@/components/ui/button";
 import { Calendar } from "@/components/ui/calendar";
 import { Popover, PopoverTrigger } from "@/components/ui/popover";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { formatDateTime, minInputValue } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
@@ -28,6 +25,31 @@ type DateTimePickerProps = {
   buttonRef?: React.Ref<HTMLButtonElement>;
 };
 
+function sameDay(a: Date, b: Date) {
+  return (
+    a.getFullYear() === b.getFullYear() &&
+    a.getMonth() === b.getMonth() &&
+    a.getDate() === b.getDate()
+  );
+}
+
+export function timeChoices(selected: Date, now: Date) {
+  const today = sameDay(selected, now);
+  const exhausted = today && now.getHours() === 23 && now.getMinutes() >= 30;
+  const base = exhausted ? new Date(selected.getTime() + 86_400_000) : new Date(selected);
+  const isBaseToday = sameDay(base, now);
+  const firstHour = isBaseToday ? now.getHours() + (now.getMinutes() < 30 ? 0 : 1) : 0;
+  const hours = Array.from(
+    { length: Math.max(0, 24 - firstHour) },
+    (_, index) => index + firstHour,
+  );
+  const minutes = (hour: number) =>
+    isBaseToday && hour === now.getHours() && now.getMinutes() < 30
+      ? ["30"]
+      : ["00", "30"];
+  return { base, hours, minutes };
+}
+
 export function DateTimePicker({
   label,
   value,
@@ -39,6 +61,7 @@ export function DateTimePicker({
   const [open, setOpen] = React.useState(false);
   const date = value ? new Date(value) : undefined;
   const minDate = new Date(minInputValue());
+  const now = new Date();
   const selectedDate = date
     ? new CalendarDate(date.getFullYear(), date.getMonth() + 1, date.getDate())
     : undefined;
@@ -47,11 +70,33 @@ export function DateTimePicker({
     minDate.getMonth() + 1,
     minDate.getDate(),
   );
-  const time = new Time(date?.getHours() ?? 9, date?.getMinutes() ?? 0);
+  const choices = timeChoices(date ?? minDate, now);
+  const hour = date?.getHours();
+  const chosenHour =
+    hour !== undefined && choices.hours.includes(hour) ? hour : undefined;
+  const minuteOptions = chosenHour === undefined ? ["00", "30"] : choices.minutes(chosenHour);
+  const minute = date?.getMinutes();
+  const chosenMinute =
+    minute !== undefined && minuteOptions.includes(String(minute).padStart(2, "0"))
+      ? String(minute).padStart(2, "0")
+      : undefined;
 
   function emit(next: Date) {
     next.setSeconds(0, 0);
     onChange(next.toISOString());
+  }
+
+  function setTime(nextHour?: number, nextMinute?: string) {
+    const selectedHour = nextHour ?? chosenHour ?? choices.hours[0];
+    if (selectedHour === undefined) return;
+    const allowed = choices.minutes(selectedHour);
+    const selectedMinute =
+      nextMinute ??
+      (chosenMinute && allowed.includes(chosenMinute) ? chosenMinute : allowed[0]) ??
+      "00";
+    const next = new Date(choices.base);
+    next.setHours(selectedHour, Number(selectedMinute), 0, 0);
+    emit(next);
   }
 
   return (
@@ -78,35 +123,59 @@ export function DateTimePicker({
             onChange={(next) => {
               if (!next) return;
               const picked = next.toDate(getLocalTimeZone());
-              picked.setHours(date?.getHours() ?? 9, date?.getMinutes() ?? 0, 0, 0);
+              const pickedChoices = timeChoices(picked, new Date());
+              const nextHour =
+                chosenHour !== undefined && pickedChoices.hours.includes(chosenHour)
+                  ? chosenHour
+                  : (pickedChoices.hours[0] ?? 0);
+              const nextMinute = pickedChoices.minutes(nextHour)[0] ?? "00";
+              picked.setHours(nextHour, Number(nextMinute), 0, 0);
               emit(picked);
             }}
           />
-          <div className="border-t px-2 pb-1 pt-2">
-            <TimeField
-              hourCycle={24}
-              granularity="minute"
-              value={time}
-              onChange={(next) => {
-                if (!next) return;
-                const base = date ?? minDate;
-                base.setHours(next.hour, next.minute, 0, 0);
-                emit(base);
-              }}
-              className="flex flex-col gap-1"
-            >
-              <Label className="text-[10px] text-muted-foreground">
-                {t("time")}
-              </Label>
-              <DateInput className="flex w-fit gap-0.5 border bg-background p-1 text-xs tabular-nums">
-                {(segment) => (
-                  <DateSegment
-                    segment={segment}
-                    className="rounded-none px-0.5 text-xs tabular-nums outline-none focus:bg-primary focus:text-primary-foreground"
-                  />
-                )}
-              </DateInput>
-            </TimeField>
+          <div className="flex flex-col gap-1 border-t px-2 pb-1 pt-2">
+            <span className="text-[10px] text-muted-foreground">{t("time")}</span>
+            <div className="flex items-center gap-1">
+              <Select
+                aria-label={t("hour")}
+                placeholder="--"
+                selectedKey={chosenHour === undefined ? null : String(chosenHour)}
+                onSelectionChange={(key) =>
+                  setTime(key === null ? undefined : Number(key))
+                }
+              >
+                <SelectTrigger className="w-16">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent className="max-h-52 min-w-0">
+                  {choices.hours.map((value) => (
+                    <SelectItem key={value} id={String(value)}>
+                      {String(value).padStart(2, "0")}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              <span className="text-muted-foreground">:</span>
+              <Select
+                aria-label={t("minute")}
+                placeholder="--"
+                selectedKey={chosenMinute ?? null}
+                onSelectionChange={(key) =>
+                  setTime(undefined, key === null ? undefined : String(key))
+                }
+              >
+                <SelectTrigger className="w-16">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent className="min-w-0">
+                  {minuteOptions.map((value) => (
+                    <SelectItem key={value} id={value}>
+                      {value}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
           </div>
         </div>
       </Popover>
