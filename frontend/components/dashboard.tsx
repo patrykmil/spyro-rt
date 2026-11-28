@@ -156,39 +156,43 @@ export function Dashboard() {
           icon={<RiCalendarScheduleLine className="size-4" />}
           className="lg:col-span-7"
         >
-          <div className="mb-3 flex gap-1.5">
-            <Button
-              type="button"
-              size="xs"
-              variant={view === "calendar" ? "default" : "outline"}
-              onClick={() => setView("calendar")}
-            >
-              {t("calendarTab")}
-            </Button>
-            <Button
-              type="button"
-              size="xs"
-              variant={view === "map" ? "default" : "outline"}
-              onClick={() => setView("map")}
-            >
-              {t("mapTab")}
-            </Button>
+          <div className="flex h-[28rem] flex-col md:h-[34rem]">
+            <div className="mb-3 flex gap-1.5">
+              <Button
+                type="button"
+                size="xs"
+                variant={view === "calendar" ? "default" : "outline"}
+                onClick={() => setView("calendar")}
+              >
+                {t("calendarTab")}
+              </Button>
+              <Button
+                type="button"
+                size="xs"
+                variant={view === "map" ? "default" : "outline"}
+                onClick={() => setView("map")}
+              >
+                {t("mapTab")}
+              </Button>
+            </div>
+            <div className="min-h-0 flex-1">
+              {view === "map" ? (
+                <MapPanel
+                  chargers={chargers.data ?? []}
+                  selectedId={chargerId ?? chargers.data?.[0]?.id}
+                  location={location}
+                  onSelect={setChargerId}
+                />
+              ) : (
+                <CalendarPanel
+                  draft={{ chargerId, start, hours }}
+                  hoveredId={hoveredId}
+                  onHover={setHoveredId}
+                  draftInvalid={draftInvalid}
+                />
+              )}
+            </div>
           </div>
-          {view === "map" ? (
-            <MapPanel
-              chargers={chargers.data ?? []}
-              selectedId={chargerId ?? chargers.data?.[0]?.id}
-              location={location}
-              onSelect={setChargerId}
-            />
-          ) : (
-            <CalendarPanel
-              draft={{ chargerId, start, hours }}
-              hoveredId={hoveredId}
-              onHover={setHoveredId}
-              draftInvalid={draftInvalid}
-            />
-          )}
         </Panel>
       </main>
 

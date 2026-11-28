@@ -22,10 +22,15 @@ describe("charger map", () => {
   it("opens from panel 03 and asks for location only on the first map view", async () => {
     const geo = stubLocation(53.4808, -2.2426);
     renderApp(<Dashboard />);
+    expect(screen.getByText("Calendar & map")).toBeInTheDocument();
     expect(geo).not.toHaveBeenCalled();
 
     fireEvent.click(screen.getByRole("button", { name: "Choose on map" }));
     expect(await screen.findByLabelText("Charger map")).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Calendar" }).parentElement
+        ?.parentElement,
+    ).toHaveClass("h-[28rem]");
     expect(geo).toHaveBeenCalledTimes(1);
 
     fireEvent.click(screen.getByRole("button", { name: "Calendar" }));
@@ -48,6 +53,18 @@ describe("charger map", () => {
       labels.findIndex((label) => label.includes("Charger A")),
     );
     expect(labels.some((label) => /262/.test(label))).toBe(true);
+  });
+
+  it("keeps the map usable when the theme changes to dark", async () => {
+    stubLocation(51.5007, -0.1246);
+    renderApp(<Dashboard />);
+    fireEvent.click(screen.getByRole("button", { name: "Choose on map" }));
+    expect(await screen.findByLabelText("Charger map")).toBeInTheDocument();
+
+    fireEvent.click(
+      screen.getByRole("button", { name: "Toggle light/dark theme" }),
+    );
+    expect(screen.getByLabelText("Charger map")).toBeInTheDocument();
   });
 
   it("selects a charger from the map", async () => {

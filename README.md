@@ -58,8 +58,10 @@ najczystsze okno 1-6 h, formularz i „moje rezerwacje", oraz panel 04 z zakład
 kalendarz 3 dni × 24 h i mapa ładowarek. Przycisk „Wybierz na mapie" w panelu 03
 otwiera mapę; „Użyj mojej lokalizacji" (oraz automatycznie przy pierwszym otwarciu mapy)
 sortuje listę ładowarek według odległości i pokazuje ją przy każdej ładowarce. Mapa
-używa Leaflet i darmowych kafelków OpenStreetMap (bez klucza API); współrzędne
-ładowarek są w bazie, a zgoda/localizacja jest zapisywana w `localStorage`.
+używa Leaflet i darmowych kafelków OpenStreetMap (bez klucza API); w motywie
+ciemnym przełącza się na darmowe kafelki CARTO dark (atrybucja OSM + CARTO).
+Panel 04 ma stałą wysokość w obu zakładkach. Współrzędne ładowarek są w bazie,
+a zgoda/localizacja jest zapisywana w `localStorage`.
 Układ jest jednowierszowy na telefonie i siatką 12 kolumn od `lg`. Dane idą przez
 TanStack Query do względnych `/api/...`, więc w produkcji nie ma CORS-u.
 

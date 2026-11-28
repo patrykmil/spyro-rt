@@ -2,13 +2,30 @@
 
 import * as React from "react";
 import type { Charger } from "@spyrosoft/shared";
-import type { CircleMarker, Map as LeafletMap } from "leaflet";
+import type { CircleMarker, Map as LeafletMap, TileLayer } from "leaflet";
+import { useTheme } from "next-themes";
 import { Button } from "@/components/ui/button";
 import type { LocationState } from "@/lib/location";
 import { distanceKm, formatDistance } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
 
 type Leaflet = typeof import("leaflet");
+
+const TILES = {
+  light: {
+    url: "https://tile.openstreetmap.org/{z}/{x}/{y}.png",
+    attribution:
+      '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
+    maxZoom: 19,
+  },
+  dark: {
+    url: "https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png",
+    attribution:
+      '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions">CARTO</a>',
+    subdomains: "abcd",
+    maxZoom: 20,
+  },
+} as const;
 
 type MapPanelProps = {
   chargers: Charger[];
@@ -24,9 +41,11 @@ export function MapPanel({
   onSelect,
 }: MapPanelProps) {
   const { t, intlLocale } = useI18n();
+  const { resolvedTheme } = useTheme();
   const host = React.useRef<HTMLDivElement>(null);
   const leaflet = React.useRef<Leaflet | null>(null);
   const map = React.useRef<LeafletMap | null>(null);
+  const tiles = React.useRef<TileLayer | null>(null);
   const markers = React.useRef<CircleMarker[]>([]);
   const fitted = React.useRef(false);
   const [ready, setReady] = React.useState(false);
@@ -50,11 +69,6 @@ export function MapPanel({
         [53.4, -2.5],
         5,
       );
-      L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
-        maxZoom: 19,
-        attribution:
-          '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
-      }).addTo(instance);
       map.current = instance;
       setReady(true);
     });
@@ -118,6 +132,18 @@ export function MapPanel({
   }, [ready, chargers, selectedId, origin, onSelect, t, intlLocale]);
 
   React.useEffect(() => {
+    const L = leaflet.current;
+    const instance = map.current;
+    if (!ready || !L || !instance) return;
+    const config = resolvedTheme === "dark" ? TILES.dark : TILES.light;
+    tiles.current = L.tileLayer(config.url, config).addTo(instance);
+    return () => {
+      tiles.current?.remove();
+      tiles.current = null;
+    };
+  }, [ready, resolvedTheme]);
+
+  React.useEffect(() => {
     if (ready && origin) map.current?.setView([origin.latitude, origin.longitude], 6);
   }, [ready, origin]);
 
@@ -126,7 +152,7 @@ export function MapPanel({
       <div
         ref={host}
         aria-label={t("mapLabel")}
-        className="h-64 w-full border bg-muted md:h-80"
+        className="min-h-0 w-full flex-1 border bg-muted"
       />
       <ul className="grid gap-1 sm:grid-cols-3">
         {chargers.map((charger) => (
