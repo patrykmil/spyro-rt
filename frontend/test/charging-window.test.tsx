@@ -19,9 +19,9 @@ describe("charging window", () => {
     await waitFor(() => expect(start).toHaveTextContent(/\d{2}:\d{2}/));
     expect(start).toHaveFocus();
     expect(screen.getByText("Recommended window applied")).toBeInTheDocument();
-    expect(
-      document.querySelector('[data-slot="booking-draft"]'),
-    ).not.toBeNull();
+    const draft = document.querySelector('[data-slot="booking-draft"]');
+    expect(draft).not.toBeNull();
+    expect(draft).toHaveClass("border-2", "text-[11px]", "bg-emerald-500/10");
   });
 
   it("shows a translated message when no complete window exists", async () => {

@@ -83,35 +83,34 @@ export function CalendarPanel({
     (filter === "all" || filter === draftChargerId);
 
   return (
-    <div className="space-y-3">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="text-muted-foreground">{t("calendarSubtitle")}</p>
-        <Select
-          aria-label={t("charger")}
-          selectedKey={filter}
-          onSelectionChange={(key) => setFilter(String(key ?? "all"))}
-        >
-          <SelectTrigger className="w-44">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem id="all">{t("allChargers")}</SelectItem>
-            {(chargers.data ?? []).map((charger) => (
-              <SelectItem key={charger.id} id={charger.id} textValue={charger.name}>
-                {charger.name}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-      </div>
+    <div className="flex flex-col gap-3 md:flex-row md:items-start">
+      <Select
+        aria-label={t("charger")}
+        className="w-44 shrink-0 md:order-2"
+        selectedKey={filter}
+        onSelectionChange={(key) => setFilter(String(key ?? "all"))}
+      >
+        <SelectTrigger className="w-44">
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent>
+          <SelectItem id="all">{t("allChargers")}</SelectItem>
+          {(chargers.data ?? []).map((charger) => (
+            <SelectItem key={charger.id} id={charger.id} textValue={charger.name}>
+              {charger.name}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
 
-      {visible.length === 0 ? (
-        <p className="text-xs text-muted-foreground">
-          {t("noReservationsInRange")}
-        </p>
-      ) : null}
+      <div className="min-w-0 flex-1 space-y-3 md:order-1">
+        {visible.length === 0 ? (
+          <p className="text-xs text-muted-foreground">
+            {t("noReservationsInRange")}
+          </p>
+        ) : null}
 
-      <ScrollArea className="max-h-96 w-full">
+        <ScrollArea className="max-h-96 w-full">
         <div className="grid min-w-[560px] grid-cols-[40px_repeat(3,minmax(0,1fr))] gap-2">
           <div />
           {days.map((day) => (
@@ -190,11 +189,15 @@ export function CalendarPanel({
                       title={label}
                       aria-label={label}
                       data-own={mine ? "true" : "false"}
-                      onMouseEnter={() => onHover(item.id)}
-                      onMouseLeave={() => onHover(null)}
+                      onMouseEnter={() => {
+                        if (mine) onHover(item.id);
+                      }}
+                      onMouseLeave={() => {
+                        if (mine) onHover(null);
+                      }}
                       className={cn(
                         "absolute left-0.5 right-0.5 overflow-hidden px-1 text-[9px] leading-tight",
-                        hoveredId === item.id
+                        mine && hoveredId === item.id
                           ? "bg-sky-700/70 text-white"
                           : mine
                             ? "bg-emerald-600 text-white"
@@ -211,10 +214,10 @@ export function CalendarPanel({
                     data-slot="booking-draft"
                     title={t("draftReservation")}
                     className={cn(
-                      "pointer-events-none absolute left-0.5 right-0.5 overflow-hidden border border-dashed px-1 text-[9px] leading-tight",
+                      "pointer-events-none absolute left-0.5 right-0.5 overflow-hidden border-2 border-dashed px-1 text-[11px] leading-tight backdrop-blur-[1px]",
                       draftInvalid
-                        ? "border-destructive text-destructive"
-                        : "border-emerald-600 text-emerald-700 dark:text-emerald-400",
+                        ? "border-destructive bg-destructive/10 text-destructive"
+                        : "border-emerald-600 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400",
                     )}
                     style={{
                       top: ((draftFrom - day.start) / 3_600_000) * HOUR_HEIGHT,
@@ -231,7 +234,8 @@ export function CalendarPanel({
             );
           })}
         </div>
-      </ScrollArea>
+        </ScrollArea>
+      </div>
     </div>
   );
 }

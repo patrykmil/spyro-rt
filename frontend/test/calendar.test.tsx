@@ -16,6 +16,8 @@ describe("reservation calendar", () => {
       expect(screen.getAllByText(/Charger A · \d{2}:\d{2}/).length).toBeGreaterThan(0);
     });
     expect(screen.getAllByText(/Charger B · \d{2}:\d{2}/).length).toBeGreaterThan(0);
+    const filter = screen.getByRole("button", { name: /All chargers/ });
+    expect(filter.closest('[data-slot="select"]')).toHaveClass("md:order-2");
   });
 
   it("greys out other users and links hover with the booking list", async () => {
@@ -23,6 +25,9 @@ describe("reservation calendar", () => {
 
     const other = await screen.findByText(/Charger B · \d{2}:\d{2}/);
     expect(other).toHaveClass("bg-muted-foreground/20");
+    fireEvent.mouseEnter(other);
+    expect(other).toHaveClass("bg-muted-foreground/20");
+    expect(other).not.toHaveClass("bg-sky-700/70");
 
     const mine = await screen.findByText(/Charger A · \d{2}:\d{2}/);
     const entry = screen
