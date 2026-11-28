@@ -57,6 +57,19 @@ describe("reservations", () => {
     ).toBeInTheDocument();
   });
 
+  it("keeps the highlighted entry's date readable", async () => {
+    renderApp(<Dashboard />);
+
+    const entries = await screen.findAllByText("Charger A");
+    const entry = entries
+      .map((element) => element.closest("li"))
+      .find(Boolean);
+    expect(entry).toBeDefined();
+    fireEvent.mouseEnter(entry!);
+
+    expect(entry!.querySelector(".tabular-nums")).toHaveClass("text-white/80");
+  });
+
   it("cancels an own reservation and refreshes the list", async () => {
     renderApp(<Dashboard />);
 

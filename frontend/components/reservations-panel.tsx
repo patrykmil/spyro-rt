@@ -43,6 +43,7 @@ type ReservationsPanelProps = {
   onHoursChange: (hours: number) => void;
   hoveredId: string | null;
   onHover: (id: string | null) => void;
+  draftInvalid: boolean;
 };
 
 export function ReservationsPanel({
@@ -55,6 +56,7 @@ export function ReservationsPanel({
   onHoursChange,
   hoveredId,
   onHover,
+  draftInvalid,
 }: ReservationsPanelProps) {
   const { t, intlLocale } = useI18n();
   const clientId = useClientId();
@@ -237,6 +239,7 @@ export function ReservationsPanel({
           <Button
             type="button"
             onClick={submit}
+            variant={draftInvalid ? "destructive" : "default"}
             isDisabled={create.isPending || !clientId}
           >
             {create.isPending ? t("reserving") : t("reserve")}
@@ -270,7 +273,14 @@ export function ReservationsPanel({
                   <div className="truncate text-xs font-medium">
                     {chargerName(reservation.chargerId)}
                   </div>
-                  <div className="text-[10px] text-muted-foreground tabular-nums">
+                  <div
+                    className={cn(
+                      "text-[10px] tabular-nums",
+                      hoveredId === reservation.id
+                        ? "text-white/80"
+                        : "text-muted-foreground",
+                    )}
+                  >
                     {formatDateTime(reservation.startsAt, intlLocale)}
                   </div>
                 </div>

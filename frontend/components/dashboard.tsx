@@ -19,6 +19,7 @@ import {
   type BookingPrefill,
 } from "@/components/reservations-panel";
 import { useI18n } from "@/lib/i18n";
+import { useChargers, useReservations } from "@/lib/queries";
 
 export function Dashboard() {
   const { t, intlLocale } = useI18n();
@@ -27,15 +28,30 @@ export function Dashboard() {
     () => Intl.DateTimeFormat().resolvedOptions().timeZone,
     () => "",
   );
-  const [, setTick] = React.useState(0);
+  const [nowMs, setNowMs] = React.useState(() => Date.now());
   const [prefill, setPrefill] = React.useState<BookingPrefill | null>(null);
   const [chargerId, setChargerId] = React.useState<string>();
   const [start, setStart] = React.useState("");
   const [hours, setHours] = React.useState(1);
   const [hoveredId, setHoveredId] = React.useState<string | null>(null);
+  const chargers = useChargers();
+  const reservations = useReservations();
+
+  const draftChargerId = chargerId ?? chargers.data?.[0]?.id;
+  const draftFrom = start ? Date.parse(start) : Number.NaN;
+  const draftTo = draftFrom + hours * 3_600_000;
+  const draftInvalid =
+    Number.isFinite(draftFrom) &&
+    (draftFrom < nowMs - 60_000 ||
+      (reservations.data ?? []).some(
+        (item) =>
+          item.chargerId === draftChargerId &&
+          Date.parse(item.startsAt) < draftTo &&
+          Date.parse(item.endsAt) > draftFrom,
+      ));
 
   React.useEffect(() => {
-    const timer = window.setInterval(() => setTick((value) => value + 1), 30_000);
+    const timer = window.setInterval(() => setNowMs(Date.now()), 30_000);
     return () => window.clearInterval(timer);
   }, []);
 
@@ -123,6 +139,7 @@ export function Dashboard() {
             onHoursChange={setHours}
             hoveredId={hoveredId}
             onHover={setHoveredId}
+            draftInvalid={draftInvalid}
           />
         </Panel>
 
@@ -136,6 +153,7 @@ export function Dashboard() {
             draft={{ chargerId, start, hours }}
             hoveredId={hoveredId}
             onHover={setHoveredId}
+            draftInvalid={draftInvalid}
           />
         </Panel>
       </main>

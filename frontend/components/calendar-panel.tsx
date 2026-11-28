@@ -28,12 +28,14 @@ type CalendarPanelProps = {
   draft: { chargerId?: string; start: string; hours: number };
   hoveredId: string | null;
   onHover: (id: string | null) => void;
+  draftInvalid: boolean;
 };
 
 export function CalendarPanel({
   draft,
   hoveredId,
   onHover,
+  draftInvalid,
 }: CalendarPanelProps) {
   const { t, intlLocale } = useI18n();
   const clientId = useClientId();
@@ -208,7 +210,12 @@ export function CalendarPanel({
                   <div
                     data-slot="booking-draft"
                     title={t("draftReservation")}
-                    className="pointer-events-none absolute left-0.5 right-0.5 overflow-hidden border border-dashed border-emerald-600 px-1 text-[9px] leading-tight text-emerald-700 dark:text-emerald-400"
+                    className={cn(
+                      "pointer-events-none absolute left-0.5 right-0.5 overflow-hidden border border-dashed px-1 text-[9px] leading-tight",
+                      draftInvalid
+                        ? "border-destructive text-destructive"
+                        : "border-emerald-600 text-emerald-700 dark:text-emerald-400",
+                    )}
                     style={{
                       top: ((draftFrom - day.start) / 3_600_000) * HOUR_HEIGHT,
                       height: Math.max(
