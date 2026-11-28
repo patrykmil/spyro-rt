@@ -1,8 +1,10 @@
 "use client";
 
 import * as React from "react";
+import { RiDownloadLine } from "@remixicon/react";
 import type { Reservation } from "@spyrosoft/shared";
 import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Button, LinkButton } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
 import {
@@ -15,11 +17,18 @@ import {
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ApiError } from "@/lib/api";
-import { formatDate, formatHour, formatTime } from "@/lib/format";
+import {
+  downloadText,
+  googleCalendarUrl,
+  toCsv,
+  toIcs,
+} from "@/lib/export";
+import { formatDate, formatDateTime, formatHour, formatTime } from "@/lib/format";
 import { errorKey, useI18n } from "@/lib/i18n";
 import {
   useChargers,
   useClientId,
+  useMyReservations,
   useReservations,
 } from "@/lib/queries";
 import { cn } from "@/lib/utils";
@@ -140,6 +149,8 @@ export function CalendarPanel({
   const clientId = useClientId();
   const chargers = useChargers();
   const reservations = useReservations();
+  const mine = useMyReservations(clientId);
+  const [exporting, setExporting] = React.useState(false);
   const preferences = React.useSyncExternalStore(
     subscribeSettings,
     getSettings,
@@ -158,6 +169,99 @@ export function CalendarPanel({
       return { start: day.getTime(), end: next.getTime() };
     });
   }, []);
+
+  const exportRows = React.useMemo(
+    () =>
+      (mine.data ?? []).map((reservation) => ({
+        reservation,
+        charger: chargers.data?.find(
+          (charger) => charger.id === reservation.chargerId,
+        ),
+      })),
+    [mine.data, chargers.data],
+  );
+
+  if (exporting) {
+    return (
+      <div className="flex h-full flex-col gap-3">
+        <div className="flex items-center justify-between gap-2">
+          <h3 className="text-xs font-medium">{t("exportTitle")}</h3>
+          <Button
+            type="button"
+            size="xs"
+            variant="outline"
+            onClick={() => setExporting(false)}
+          >
+            {t("cancel")}
+          </Button>
+        </div>
+        {exportRows.length ? (
+          <>
+            <div className="flex flex-wrap gap-1.5">
+              <Button
+                type="button"
+                size="xs"
+                variant="outline"
+                onClick={() =>
+                  downloadText(
+                    "green-charging-reservations.csv",
+                    toCsv(exportRows),
+                    "text/csv;charset=utf-8",
+                  )
+                }
+              >
+                {t("exportCsv")}
+              </Button>
+              <Button
+                type="button"
+                size="xs"
+                variant="outline"
+                onClick={() =>
+                  downloadText(
+                    "green-charging-reservations.ics",
+                    toIcs(exportRows),
+                    "text/calendar;charset=utf-8",
+                  )
+                }
+              >
+                {t("exportIcs")}
+              </Button>
+            </div>
+            <ScrollArea className="min-h-0 flex-1">
+              <ul className="space-y-1.5">
+                {exportRows.map(({ reservation, charger }) => (
+                  <li
+                    key={reservation.id}
+                    className="flex flex-wrap items-center justify-between gap-2 border bg-background/40 px-2.5 py-2"
+                  >
+                    <div className="min-w-0">
+                      <div className="truncate text-xs font-medium">
+                        {charger?.name ?? reservation.chargerId}
+                      </div>
+                      <div className="text-[10px] text-muted-foreground tabular-nums">
+                        {formatDateTime(reservation.startsAt, intlLocale)}
+                      </div>
+                    </div>
+                    <LinkButton
+                      href={googleCalendarUrl({ reservation, charger })}
+                      target="_blank"
+                      rel="noreferrer"
+                      size="xs"
+                      variant="outline"
+                    >
+                      {t("exportGoogle")}
+                    </LinkButton>
+                  </li>
+                ))}
+              </ul>
+            </ScrollArea>
+          </>
+        ) : (
+          <p className="text-xs text-muted-foreground">{t("exportEmpty")}</p>
+        )}
+      </div>
+    );
+  }
 
   if (reservations.isPending) return <Skeleton className="h-72" />;
   if (reservations.isError) {
@@ -191,7 +295,18 @@ export function CalendarPanel({
   return (
     <div className="flex h-full flex-col gap-3 md:flex-row md:items-start">
       <div className="flex w-44 shrink-0 flex-col gap-2 md:order-2">
+        <Button
+          type="button"
+          size="xs"
+          variant="outline"
+          className="w-full"
+          onClick={() => setExporting(true)}
+        >
+          <RiDownloadLine />
+          {t("exportReservations")}
+        </Button>
         <Select
+          className="w-full"
           aria-label={t("charger")}
           selectedKey={filter}
           onSelectionChange={(key) =>

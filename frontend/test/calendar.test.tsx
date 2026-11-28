@@ -1,4 +1,4 @@
-import { fireEvent, screen, waitFor } from "@testing-library/react";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { layoutSegments } from "@/components/calendar-panel";
 import { Dashboard } from "@/components/dashboard";
@@ -106,6 +106,40 @@ describe("reservation calendar", () => {
       expect(screen.queryByText(/Charger B · \d{2}:\d{2}/)).not.toBeInTheDocument(),
     );
     expect(screen.getByText(/Charger A · \d{2}:\d{2}/)).toBeInTheDocument();
+  });
+
+  it("replaces the calendar with export options for my reservations", async () => {
+    renderApp(<Dashboard />);
+    const exportButton = await screen.findByRole("button", {
+      name: "Export reservations",
+    });
+    expect(exportButton).toHaveClass("w-full");
+    expect(
+      screen
+        .getByRole("button", { name: /All chargers/ })
+        .closest('[data-slot="select"]'),
+    ).toHaveClass("w-full");
+    fireEvent.click(exportButton);
+
+    const title = await screen.findByText("Export my reservations");
+    const panel = title.parentElement?.parentElement as HTMLElement;
+    expect(
+      within(panel).getByRole("button", { name: "Download CSV" }),
+    ).toBeInTheDocument();
+    expect(
+      within(panel).getByRole("button", {
+        name: "Download ICS (Apple Calendar)",
+      }),
+    ).toBeInTheDocument();
+    expect(
+      within(panel).getAllByRole("link", { name: "Google Calendar" }).length,
+    ).toBeGreaterThan(0);
+
+    fireEvent.click(within(panel).getByRole("button", { name: "Cancel" }));
+    expect(screen.queryByText("Export my reservations")).not.toBeInTheDocument();
+    expect(
+      await screen.findByRole("button", { name: "Export reservations" }),
+    ).toBeInTheDocument();
   });
 });
 
