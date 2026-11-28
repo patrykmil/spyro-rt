@@ -48,6 +48,13 @@ export function MapPanel({
     [location],
   );
 
+  const nearest = React.useMemo(() => {
+    const list = [...chargers];
+    return origin
+      ? list.sort((a, b) => distanceKm(origin, a) - distanceKm(origin, b))
+      : list;
+  }, [chargers, origin]);
+
   React.useEffect(() => {
     let cancelled = false;
     void import("leaflet").then((L) => {
@@ -57,6 +64,8 @@ export function MapPanel({
         [53.4, -2.5],
         5,
       );
+      instance.on("focus", () => instance.scrollWheelZoom.enable());
+      instance.on("blur", () => instance.scrollWheelZoom.disable());
       map.current = instance;
       setReady(true);
     });
@@ -142,11 +151,12 @@ export function MapPanel({
     <div className="flex h-full flex-col gap-2">
       <div
         ref={host}
+        tabIndex={0}
         aria-label={t("mapLabel")}
         className="min-h-0 w-full flex-1 border bg-muted"
       />
       <ul className="grid gap-1 sm:grid-cols-3">
-        {chargers.map((charger) => (
+        {nearest.slice(0, 3).map((charger) => (
           <li key={charger.id}>
             <Button
               type="button"
@@ -163,7 +173,6 @@ export function MapPanel({
           </li>
         ))}
       </ul>
-      <p className="text-[10px] text-muted-foreground">{t("mapHint")}</p>
     </div>
   );
 }

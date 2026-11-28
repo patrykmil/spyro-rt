@@ -32,7 +32,6 @@
   "calendarTab": "Calendar",
   "mapTab": "Map",
   "mapLabel": "Charger map",
-  "mapHint": "Click a charger marker to select it in the booking form.",
   "start": "Start",
   "pickDate": "Pick a date",
   "time": "Time",

@@ -1,7 +1,9 @@
 import { fireEvent, screen } from "@testing-library/react";
+import { http, HttpResponse } from "msw";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { Dashboard } from "@/components/dashboard";
 import { renderApp } from "./render";
+import { server } from "./server";
 
 function stubLocation(latitude: number, longitude: number) {
   const getCurrentPosition = vi.fn((success: PositionCallback) => {
@@ -27,6 +29,10 @@ describe("charger map", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Choose on map" }));
     expect(await screen.findByLabelText("Charger map")).toBeInTheDocument();
+    expect(screen.getByLabelText("Charger map")).toHaveAttribute("tabindex", "0");
+    expect(
+      screen.queryByText(/Click a charger marker/),
+    ).not.toBeInTheDocument();
     expect(
       screen.getByRole("button", { name: "Calendar" }).parentElement
         ?.parentElement,
@@ -53,6 +59,63 @@ describe("charger map", () => {
       labels.findIndex((label) => label.includes("Charger A")),
     );
     expect(labels.some((label) => /262/.test(label))).toBe(true);
+  });
+
+  it("shows only the three nearest chargers under the map", async () => {
+    stubLocation(53.4808, -2.2426);
+    server.use(
+      http.get("*/api/chargers", () =>
+        HttpResponse.json([
+          {
+            id: "11111111-1111-4111-8111-111111111111",
+            name: "Charger A",
+            location: "London",
+            connector: "CCS",
+            powerKw: 22,
+            latitude: 51.5007,
+            longitude: -0.1246,
+          },
+          {
+            id: "22222222-2222-4222-8222-222222222222",
+            name: "Charger B",
+            location: "Manchester",
+            connector: "CCS",
+            powerKw: 50,
+            latitude: 53.4808,
+            longitude: -2.2426,
+          },
+          {
+            id: "33333333-3333-4333-8333-333333333333",
+            name: "Charger C",
+            location: "Bristol",
+            connector: "Type 2",
+            powerKw: 22,
+            latitude: 51.4495,
+            longitude: -2.5978,
+          },
+          {
+            id: "44444444-4444-4444-8444-444444444444",
+            name: "Charger D",
+            location: "Edinburgh",
+            connector: "CCS",
+            powerKw: 50,
+            latitude: 55.9533,
+            longitude: -3.1883,
+          },
+        ]),
+      ),
+    );
+    renderApp(<Dashboard />);
+    fireEvent.click(screen.getByRole("button", { name: "Choose on map" }));
+
+    const buttons = await screen.findAllByRole("button", {
+      name: /^Charger [A-D] ·/,
+    });
+    expect(buttons).toHaveLength(3);
+    expect(
+      buttons.map((button) => button.textContent?.split(" ")[1]),
+    ).toEqual(["B", "C", "A"]);
+    expect(screen.queryByRole("button", { name: /Charger D ·/ })).toBeNull();
   });
 
   it("keeps the map usable when the theme changes to dark", async () => {

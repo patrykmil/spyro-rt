@@ -27,6 +27,16 @@ const chargers = [
     longitude: -2.2426,
     createdAt: "2026-01-01T00:00:00Z",
   },
+  {
+    id: "33333333-3333-4333-8333-333333333333",
+    name: "Charger C",
+    location: "Bristol - Harbourside",
+    connector: "Type 2",
+    powerKw: 22,
+    latitude: 51.4495,
+    longitude: -2.5978,
+    createdAt: "2026-01-01T00:00:00Z",
+  },
 ];
 
 function atDay(offsetDays: number, hour: number) {
