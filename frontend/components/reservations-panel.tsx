@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { RiCrosshairLine, RiMapPinLine } from "@remixicon/react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -14,8 +15,9 @@ import {
 } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ApiError } from "@/lib/api";
-import { formatDateTime } from "@/lib/format";
+import { distanceKm, formatDateTime, formatDistance } from "@/lib/format";
 import { errorKey, useI18n } from "@/lib/i18n";
+import { requestLocation, useUserLocation } from "@/lib/location";
 import { cn } from "@/lib/utils";
 import {
   useCancelReservation,
@@ -44,6 +46,7 @@ type ReservationsPanelProps = {
   hoveredId: string | null;
   onHover: (id: string | null) => void;
   draftInvalid: boolean;
+  onOpenMap: () => void;
 };
 
 export function ReservationsPanel({
@@ -57,10 +60,12 @@ export function ReservationsPanel({
   hoveredId,
   onHover,
   draftInvalid,
+  onOpenMap,
 }: ReservationsPanelProps) {
   const { t, intlLocale } = useI18n();
   const clientId = useClientId();
   const chargers = useChargers();
+  const location = useUserLocation();
   const mine = useMyReservations(clientId);
   const create = useCreateReservation();
   const cancel = useCancelReservation();
@@ -76,6 +81,23 @@ export function ReservationsPanel({
 
   const chargerName = (id: string) =>
     chargers.data?.find((charger) => charger.id === id)?.name ?? id;
+
+  const origin = React.useMemo(
+    () =>
+      location.status === "granted" &&
+      typeof location.latitude === "number" &&
+      typeof location.longitude === "number"
+        ? { latitude: location.latitude, longitude: location.longitude }
+        : null,
+    [location],
+  );
+
+  const sortedChargers = React.useMemo(() => {
+    const list = [...(chargers.data ?? [])];
+    return origin
+      ? list.sort((a, b) => distanceKm(origin, a) - distanceKm(origin, b))
+      : list;
+  }, [chargers.data, origin]);
 
   function submit() {
     setNotice(null);
@@ -170,12 +192,15 @@ export function ReservationsPanel({
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              {(chargers.data ?? []).map((charger) => (
+              {sortedChargers.map((charger) => (
                 <SelectItem key={charger.id} id={charger.id} textValue={charger.name}>
                   <span className="flex min-w-0 flex-col">
                     <span className="truncate">{charger.name}</span>
                     <span className="truncate text-[10px] text-muted-foreground">
                       {charger.location} · {charger.connector} · {charger.powerKw} kW
+                      {origin
+                        ? ` · ${formatDistance(distanceKm(origin, charger), intlLocale)}`
+                        : ""}
                     </span>
                   </span>
                 </SelectItem>
@@ -184,6 +209,25 @@ export function ReservationsPanel({
           </Select>
           {!chargers.data?.length && chargers.isSuccess ? (
             <p className="text-[10px] text-muted-foreground">{t("noChargers")}</p>
+          ) : null}
+          <div className="flex flex-wrap gap-1.5 pt-0.5">
+            <Button type="button" size="xs" variant="outline" onClick={onOpenMap}>
+              <RiMapPinLine />
+              {t("openMap")}
+            </Button>
+            <Button
+              type="button"
+              size="xs"
+              variant="outline"
+              isDisabled={location.status === "pending"}
+              onClick={() => requestLocation(true)}
+            >
+              <RiCrosshairLine />
+              {location.status === "pending" ? t("locating") : t("useMyLocation")}
+            </Button>
+          </div>
+          {location.status === "denied" ? (
+            <p className="text-[10px] text-destructive">{t("locationDenied")}</p>
           ) : null}
         </div>
 

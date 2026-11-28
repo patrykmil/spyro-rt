@@ -13,12 +13,15 @@ import { CalendarPanel } from "@/components/calendar-panel";
 import { ChargingWindowPanel } from "@/components/charging-window-panel";
 import { LocaleSwitcher, ThemeToggle } from "@/components/controls";
 import { EnergyMixPanel } from "@/components/energy-mix-panel";
+import { MapPanel } from "@/components/map-panel";
 import { Panel } from "@/components/panel";
+import { Button } from "@/components/ui/button";
 import {
   ReservationsPanel,
   type BookingPrefill,
 } from "@/components/reservations-panel";
 import { useI18n } from "@/lib/i18n";
+import { requestLocation, useUserLocation } from "@/lib/location";
 import { useChargers, useReservations } from "@/lib/queries";
 
 export function Dashboard() {
@@ -34,8 +37,10 @@ export function Dashboard() {
   const [start, setStart] = React.useState("");
   const [hours, setHours] = React.useState(1);
   const [hoveredId, setHoveredId] = React.useState<string | null>(null);
+  const [view, setView] = React.useState<"calendar" | "map">("calendar");
   const chargers = useChargers();
   const reservations = useReservations();
+  const location = useUserLocation();
 
   const draftChargerId = chargerId ?? chargers.data?.[0]?.id;
   const draftFrom = start ? Date.parse(start) : Number.NaN;
@@ -54,6 +59,10 @@ export function Dashboard() {
     const timer = window.setInterval(() => setNowMs(Date.now()), 30_000);
     return () => window.clearInterval(timer);
   }, []);
+
+  React.useEffect(() => {
+    if (view === "map") requestLocation();
+  }, [view]);
 
   const clock = zone
     ? new Intl.DateTimeFormat(intlLocale, {
@@ -137,6 +146,7 @@ export function Dashboard() {
             hoveredId={hoveredId}
             onHover={setHoveredId}
             draftInvalid={draftInvalid}
+            onOpenMap={() => setView("map")}
           />
         </Panel>
 
@@ -146,12 +156,39 @@ export function Dashboard() {
           icon={<RiCalendarScheduleLine className="size-4" />}
           className="lg:col-span-7"
         >
-          <CalendarPanel
-            draft={{ chargerId, start, hours }}
-            hoveredId={hoveredId}
-            onHover={setHoveredId}
-            draftInvalid={draftInvalid}
-          />
+          <div className="mb-3 flex gap-1.5">
+            <Button
+              type="button"
+              size="xs"
+              variant={view === "calendar" ? "default" : "outline"}
+              onClick={() => setView("calendar")}
+            >
+              {t("calendarTab")}
+            </Button>
+            <Button
+              type="button"
+              size="xs"
+              variant={view === "map" ? "default" : "outline"}
+              onClick={() => setView("map")}
+            >
+              {t("mapTab")}
+            </Button>
+          </div>
+          {view === "map" ? (
+            <MapPanel
+              chargers={chargers.data ?? []}
+              selectedId={chargerId ?? chargers.data?.[0]?.id}
+              location={location}
+              onSelect={setChargerId}
+            />
+          ) : (
+            <CalendarPanel
+              draft={{ chargerId, start, hours }}
+              hoveredId={hoveredId}
+              onHover={setHoveredId}
+              draftInvalid={draftInvalid}
+            />
+          )}
         </Panel>
       </main>
 

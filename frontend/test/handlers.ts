@@ -13,6 +13,8 @@ const chargers = [
     location: "London - Westminster",
     connector: "CCS",
     powerKw: 22,
+    latitude: 51.5007,
+    longitude: -0.1246,
     createdAt: "2026-01-01T00:00:00Z",
   },
   {
@@ -21,6 +23,8 @@ const chargers = [
     location: "Manchester - City Centre",
     connector: "CCS",
     powerKw: 50,
+    latitude: 53.4808,
+    longitude: -2.2426,
     createdAt: "2026-01-01T00:00:00Z",
   },
 ];

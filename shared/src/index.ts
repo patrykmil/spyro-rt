@@ -23,6 +23,8 @@ export const chargerSchema = z.object({
   location: z.string(),
   connector: z.string(),
   powerKw: z.number().int(),
+  latitude: z.number(),
+  longitude: z.number(),
   createdAt: dateSchema,
 });
 

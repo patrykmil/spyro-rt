@@ -1,6 +1,7 @@
 import { sql } from "drizzle-orm";
 import {
   check,
+  doublePrecision,
   index,
   integer,
   pgTable,
@@ -15,6 +16,8 @@ export const chargers = pgTable("chargers", {
   location: text("location").notNull(),
   connector: text("connector").notNull().default("CCS"),
   powerKw: integer("power_kw").notNull().default(22),
+  latitude: doublePrecision("latitude").notNull(),
+  longitude: doublePrecision("longitude").notNull(),
   createdAt: timestamp("created_at", { withTimezone: true })
     .notNull()
     .defaultNow(),

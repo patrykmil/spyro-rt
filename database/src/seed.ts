@@ -1,3 +1,4 @@
+import { sql } from "drizzle-orm";
 import { createDb } from "./client";
 import { chargers } from "./schema";
 
@@ -12,6 +13,8 @@ await db
       location: "London — Westminster",
       connector: "CCS",
       powerKw: 22,
+      latitude: 51.5007,
+      longitude: -0.1246,
     },
     {
       id: "22222222-2222-4222-8222-222222222222",
@@ -19,6 +22,8 @@ await db
       location: "Manchester — City Centre",
       connector: "CCS",
       powerKw: 50,
+      latitude: 53.4808,
+      longitude: -2.2426,
     },
     {
       id: "33333333-3333-4333-8333-333333333333",
@@ -26,9 +31,17 @@ await db
       location: "Bristol — Harbourside",
       connector: "Type 2",
       powerKw: 22,
+      latitude: 51.4495,
+      longitude: -2.5978,
     },
   ])
-  .onConflictDoNothing({ target: chargers.id });
+  .onConflictDoUpdate({
+    target: chargers.id,
+    set: {
+      latitude: sql`excluded.latitude`,
+      longitude: sql`excluded.longitude`,
+    },
+  });
 
 await db.$client.end();
 console.log("Seed: 3 chargers ready");
