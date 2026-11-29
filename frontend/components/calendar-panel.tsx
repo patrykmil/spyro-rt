@@ -23,7 +23,13 @@ import {
   toCsv,
   toIcs,
 } from "@/lib/export";
-import { formatDate, formatDateTime, formatHour, formatTime } from "@/lib/format";
+import {
+  formatDate,
+  formatDateTime,
+  formatHour,
+  formatTime,
+  uniqueChargerCodes,
+} from "@/lib/format";
 import { errorKey, useI18n } from "@/lib/i18n";
 import {
   useChargers,
@@ -94,13 +100,24 @@ type Segment = {
   continues?: boolean;
 };
 
-type PlacedSegment = Segment & { lane: number; lanes: number };
+type PlacedSegment = Segment & {
+  lane: number;
+  lanes: number;
+  overflow?: boolean;
+  count?: number;
+};
 
-export function layoutSegments(input: Segment[]): PlacedSegment[] {
+const MAX_LANES = 3;
+
+export function layoutSegments(
+  input: Segment[],
+  maxLanes = Number.POSITIVE_INFINITY,
+): PlacedSegment[] {
   const sorted = [...input].sort((a, b) => a.start - b.start || a.end - b.end);
   const result: PlacedSegment[] = [];
   let cluster: Segment[] = [];
   let clusterEnd = Number.NEGATIVE_INFINITY;
+  let clusterIndex = 0;
 
   function flush() {
     const laneEnds: number[] = [];
@@ -114,8 +131,28 @@ export function layoutSegments(input: Segment[]): PlacedSegment[] {
       }
       return { segment, lane };
     });
-    for (const { segment, lane } of placed) {
-      result.push({ ...segment, lane, lanes: laneEnds.length });
+    const hidden = placed.filter((item) => item.lane >= maxLanes);
+    const visible = placed.filter((item) => item.lane < maxLanes);
+    const lanes = hidden.length ? maxLanes + 1 : laneEnds.length;
+    for (const { segment, lane } of visible) {
+      result.push({ ...segment, lane, lanes });
+    }
+    if (hidden.length) {
+      const top = Math.min(...hidden.map((item) => item.segment.top));
+      const bottom = Math.max(
+        ...hidden.map((item) => item.segment.top + item.segment.height),
+      );
+      result.push({
+        id: `overflow-${clusterIndex++}`,
+        start: Math.min(...hidden.map((item) => item.segment.start)),
+        end: Math.max(...hidden.map((item) => item.segment.end)),
+        top,
+        height: bottom - top,
+        lane: maxLanes,
+        lanes,
+        overflow: true,
+        count: hidden.length,
+      });
     }
   }
 
@@ -157,6 +194,11 @@ export function CalendarPanel({
     () => DEFAULT_SETTINGS,
   );
   const { filter, onlyMine } = preferences;
+  const [showAllLanes, setShowAllLanes] = React.useState(false);
+  const codes = React.useMemo(
+    () => uniqueChargerCodes(chargers.data ?? []),
+    [chargers.data],
+  );
 
   const days = React.useMemo(() => {
     const first = new Date();
@@ -335,6 +377,16 @@ export function CalendarPanel({
             {t("onlyMine")}
           </Label>
         </div>
+        {showAllLanes ? (
+          <Button
+            type="button"
+            size="xs"
+            variant="outline"
+            onClick={() => setShowAllLanes(false)}
+          >
+            {t("showFewerLanes")}
+          </Button>
+        ) : null}
       </div>
 
       <div className="flex min-h-0 min-w-0 flex-1 flex-col space-y-3 self-stretch md:order-1">
@@ -415,13 +467,33 @@ export function CalendarPanel({
                     backgroundImage: `repeating-linear-gradient(to bottom, var(--color-border) 0 1px, transparent 1px ${HOUR_HEIGHT}px)`,
                   }}
                 >
-                  {layoutSegments(segments).map((segment) => {
+                  {layoutSegments(
+                    segments,
+                    showAllLanes ? Number.POSITIVE_INFINITY : MAX_LANES,
+                  ).map((segment) => {
                     const position = {
                       top: segment.top,
                       height: segment.height,
                       left: `calc(${(segment.lane / segment.lanes) * 100}% + 2px)`,
                       width: `calc(${100 / segment.lanes}% - 4px)`,
                     };
+
+                    if (segment.overflow) {
+                      return (
+                        <button
+                          key={segment.id}
+                          type="button"
+                          title={t("showHiddenReservations", {
+                            count: segment.count ?? 0,
+                          })}
+                          className="absolute overflow-hidden border bg-foreground/10 px-0.5 text-[9px] leading-tight"
+                          style={position}
+                          onClick={() => setShowAllLanes(true)}
+                        >
+                          +{segment.count}
+                        </button>
+                      );
+                    }
 
                     if (segment.draft) {
                       return (
@@ -444,20 +516,34 @@ export function CalendarPanel({
 
                     const item = segment.item!;
                     const mine = Boolean(clientId && item.clientId === clientId);
-                    const label = [
-                      chargers.data?.find((charger) => charger.id === item.chargerId)?.name ?? item.chargerId,
-                      formatTime(item.startsAt, intlLocale),
+                    const name =
+                      chargers.data?.find(
+                        (charger) => charger.id === item.chargerId,
+                      )?.name ?? item.chargerId;
+                    const time = formatTime(item.startsAt, intlLocale);
+                    const markers = [
                       segment.continued ? t("continuedFrom") : "",
                       segment.continues ? t("continuesNextDay") : "",
-                    ]
-                      .filter(Boolean)
-                      .join(" · ");
+                    ].filter(Boolean);
+                    const fullLabel = [name, time, ...markers].join(" · ");
+                    const compact = segment.lanes >= 3;
+                    const shortName =
+                      codes.get(item.chargerId) ?? name.slice(0, 2).toUpperCase();
+                    const label = compact
+                      ? [
+                          shortName,
+                          segment.lanes <= MAX_LANES ? time : "",
+                          ...markers,
+                        ]
+                          .filter(Boolean)
+                          .join(" · ")
+                      : fullLabel;
 
                     return (
                       <div
                         key={item.id}
-                        title={label}
-                        aria-label={label}
+                        title={fullLabel}
+                        aria-label={fullLabel}
                         data-own={mine ? "true" : "false"}
                         onMouseEnter={() => {
                           if (mine) onHover(item.id);

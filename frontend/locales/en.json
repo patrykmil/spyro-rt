@@ -50,6 +50,8 @@
   "noReservationsInRange": "No reservations in this period.",
   "draftReservation": "Selected slot",
   "onlyMine": "Show only my reservations",
+  "showHiddenReservations": "Show {count} hidden reservations",
+  "showFewerLanes": "Show fewer reservations",
   "navigate": "Navigate",
   "close": "Close",
   "exportReservations": "Export reservations",

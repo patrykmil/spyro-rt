@@ -50,6 +50,8 @@
   "noReservationsInRange": "Brak rezerwacji w tym okresie.",
   "draftReservation": "Wybrany termin",
   "onlyMine": "Wyświetlaj tylko moje rezerwacje",
+  "showHiddenReservations": "Pokaż {count} ukrytych rezerwacji",
+  "showFewerLanes": "Pokaż mniej rezerwacji",
   "navigate": "Nawiguj",
   "close": "Zamknij",
   "exportReservations": "Eksportuj rezerwacje",

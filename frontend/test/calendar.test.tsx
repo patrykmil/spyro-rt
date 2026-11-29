@@ -1,13 +1,17 @@
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { http, HttpResponse } from "msw";
 import { describe, expect, it } from "vitest";
 import { layoutSegments } from "@/components/calendar-panel";
 import { Dashboard } from "@/components/dashboard";
 import {
+  OTHER_CHARGER_ID,
   OTHER_CLIENT_ID,
   TEST_CHARGER_ID,
+  TEST_CLIENT_ID,
   state,
 } from "./handlers";
 import { renderApp } from "./render";
+import { server } from "./server";
 
 describe("reservation calendar", () => {
   it("renders booked slots with their charger and time", async () => {
@@ -141,6 +145,39 @@ describe("reservation calendar", () => {
       await screen.findByRole("button", { name: "Export reservations" }),
     ).toBeInTheDocument();
   });
+
+  it("collapses extra overlapping reservations behind a +N chip", async () => {
+    const startsAt = new Date();
+    startsAt.setHours(startsAt.getHours() + 2, 0, 0, 0);
+    const endsAt = new Date(startsAt.getTime() + 2 * 3_600_000);
+    const chargerIds = [
+      TEST_CHARGER_ID,
+      OTHER_CHARGER_ID,
+      "33333333-3333-4333-8333-333333333333",
+    ];
+    const rows = Array.from({ length: 6 }, (_, index) => ({
+      id: `60000000-0000-4000-8000-${String(index + 1).padStart(12, "0")}`,
+      chargerId: chargerIds[index % chargerIds.length]!,
+      clientId: TEST_CLIENT_ID,
+      startsAt: startsAt.toISOString(),
+      endsAt: endsAt.toISOString(),
+      createdAt: "2026-01-01T00:00:00.000Z",
+    }));
+    server.use(http.get("*/api/reservations", () => HttpResponse.json(rows)));
+    renderApp(<Dashboard />);
+
+    const chip = await screen.findByRole("button", { name: "+3" });
+    fireEvent.click(chip);
+    expect(
+      screen.getByRole("button", { name: "Show fewer reservations" }),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "+3" })).toBeNull();
+
+    fireEvent.click(
+      screen.getByRole("button", { name: "Show fewer reservations" }),
+    );
+    expect(await screen.findByRole("button", { name: "+3" })).toBeInTheDocument();
+  });
 });
 
 describe("segment layout", () => {
@@ -162,6 +199,26 @@ describe("segment layout", () => {
     expect(result.find((item) => item.id === "c")).toMatchObject({
       lane: 0,
       lanes: 1,
+    });
+  });
+
+  it("collapses lanes beyond the cap into an overflow block", () => {
+    const input = Array.from({ length: 6 }, (_, index) => ({
+      id: `s-${index}`,
+      start: 0,
+      end: 60,
+      top: index * 10,
+      height: 10,
+    }));
+    const result = layoutSegments(input, 3);
+
+    expect(result).toHaveLength(4);
+    expect(result.every((item) => item.lanes === 4)).toBe(true);
+    expect(result.find((item) => item.overflow)).toMatchObject({
+      lane: 3,
+      count: 3,
+      top: 30,
+      height: 30,
     });
   });
 });

@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { formatDateTime, formatTime, minInputValue } from "@/lib/format";
+import {
+  formatDateTime,
+  formatTime,
+  minInputValue,
+  uniqueChargerCodes,
+} from "@/lib/format";
 
 describe("time formatting", () => {
   it("uses a 24-hour clock in both locales", () => {
@@ -13,5 +18,29 @@ describe("time formatting", () => {
 
   it("keeps the datetime-local step base on a half-hour boundary", () => {
     expect(minInputValue()).toMatch(/T\d{2}:(00|30)$/);
+  });
+});
+
+describe("charger codes", () => {
+  it("uses initials for distinct names", () => {
+    const codes = uniqueChargerCodes([
+      { id: "1", name: "Charger A" },
+      { id: "2", name: "Extra F" },
+      { id: "3", name: "London — Shoreditch" },
+    ]);
+    expect([...codes.values()]).toEqual(["CA", "EF", "LS"]);
+  });
+
+  it("never produces collisions, even for identical names", () => {
+    const chargers = [
+      { id: "1", name: "Charger A" },
+      { id: "2", name: "Charger A" },
+      { id: "3", name: "Charger A" },
+      { id: "4", name: "Charger AB" },
+    ];
+    const codes = uniqueChargerCodes(chargers);
+    const values = [...codes.values()];
+    expect(values).toHaveLength(chargers.length);
+    expect(new Set(values).size).toBe(chargers.length);
   });
 });
