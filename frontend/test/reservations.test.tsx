@@ -28,13 +28,48 @@ describe("reservations", () => {
     ).not.toBeInTheDocument();
   });
 
-  it("hides the applied badge when reservation parameters change", async () => {
+  it("hides the applied badge when the duration changes", async () => {
     renderApp(<Dashboard />);
     await fillFromRecommendedWindow();
     expect(screen.getByText("Recommended window applied")).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: /Duration/ }));
     fireEvent.click(await screen.findByRole("option", { name: "3 h" }));
+
+    await waitFor(() =>
+      expect(
+        screen.queryByText("Recommended window applied"),
+      ).not.toBeInTheDocument(),
+    );
+  });
+
+  it("keeps the applied badge when the charger changes", async () => {
+    renderApp(<Dashboard />);
+    await fillFromRecommendedWindow();
+    expect(screen.getByText("Recommended window applied")).toBeInTheDocument();
+
+    fireEvent.click(
+      screen.getByRole("button", { name: /London - Westminster/ }),
+    );
+    fireEvent.click(await screen.findByRole("option", { name: /Charger B/ }));
+
+    expect(screen.getByText("Recommended window applied")).toBeInTheDocument();
+  });
+
+  it("hides the applied badge when the start time changes", async () => {
+    renderApp(<Dashboard />);
+    await fillFromRecommendedWindow();
+    expect(screen.getByText("Recommended window applied")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Start" }));
+    const hourButton = await screen.findByRole("button", { name: /Hour/ });
+    fireEvent.click(hourButton);
+    const hours = (await screen.findAllByRole("option")).filter((option) =>
+      /^\d{2}$/.test(option.textContent ?? ""),
+    );
+    const selected = hourButton.textContent?.trim();
+    const other = hours.find((option) => option.textContent?.trim() !== selected);
+    fireEvent.click(other ?? hours[0]!);
 
     await waitFor(() =>
       expect(

@@ -185,7 +185,6 @@ export function ReservationsPanel({
             selectedKey={chargerId ?? null}
             onSelectionChange={(key) => {
               onChargerChange(key === null ? undefined : String(key));
-              setShowApplied(false);
             }}
             isDisabled={!chargers.data?.length}
           >
