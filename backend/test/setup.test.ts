@@ -1,9 +1,16 @@
 import { describe, expect, it } from "vitest";
 import { app } from "../src/app";
+import vercelHandler from "../src/index";
 
 describe("API setup", () => {
   it("responds to health", async () => {
     const res = await app.request("/api/health");
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({ ok: true });
+  });
+
+  it("serves health through the Vercel entrypoint", async () => {
+    const res = await vercelHandler.request("/api/health");
     expect(res.status).toBe(200);
     expect(await res.json()).toEqual({ ok: true });
   });
