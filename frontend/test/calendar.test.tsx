@@ -158,7 +158,7 @@ describe("reservation calendar", () => {
     const rows = Array.from({ length: 6 }, (_, index) => ({
       id: `60000000-0000-4000-8000-${String(index + 1).padStart(12, "0")}`,
       chargerId: chargerIds[index % chargerIds.length]!,
-      clientId: TEST_CLIENT_ID,
+      clientId: OTHER_CLIENT_ID,
       startsAt: startsAt.toISOString(),
       endsAt: endsAt.toISOString(),
       createdAt: "2026-01-01T00:00:00.000Z",
@@ -177,6 +177,30 @@ describe("reservation calendar", () => {
       screen.getByRole("button", { name: "Show fewer reservations" }),
     );
     expect(await screen.findByRole("button", { name: "+3" })).toBeInTheDocument();
+  });
+
+  it("never collapses my own reservations into the +N chip", async () => {
+    const startsAt = new Date();
+    startsAt.setHours(startsAt.getHours() + 2, 0, 0, 0);
+    const endsAt = new Date(startsAt.getTime() + 2 * 3_600_000);
+    const chargerIds = [
+      TEST_CHARGER_ID,
+      OTHER_CHARGER_ID,
+      "33333333-3333-4333-8333-333333333333",
+    ];
+    const rows = Array.from({ length: 6 }, (_, index) => ({
+      id: `70000000-0000-4000-8000-${String(index + 1).padStart(12, "0")}`,
+      chargerId: chargerIds[index % chargerIds.length]!,
+      clientId: index < 2 ? TEST_CLIENT_ID : OTHER_CLIENT_ID,
+      startsAt: startsAt.toISOString(),
+      endsAt: endsAt.toISOString(),
+      createdAt: "2026-01-01T00:00:00.000Z",
+    }));
+    server.use(http.get("*/api/reservations", () => HttpResponse.json(rows)));
+    renderApp(<Dashboard />);
+
+    expect(await screen.findByRole("button", { name: "+3" })).toBeInTheDocument();
+    expect(document.querySelectorAll('[data-own="true"]')).toHaveLength(2);
   });
 });
 
@@ -220,5 +244,27 @@ describe("segment layout", () => {
       top: 30,
       height: 30,
     });
+  });
+
+  it("keeps pinned segments visible even when the cap is exceeded", () => {
+    const input = Array.from({ length: 6 }, (_, index) => ({
+      id: `s-${index}`,
+      start: 0,
+      end: 60,
+      top: index * 10,
+      height: 10,
+      pinned: index < 2,
+    }));
+    const result = layoutSegments(input, 3);
+
+    expect(result.find((item) => item.id === "s-0")?.lane).toBe(0);
+    expect(result.find((item) => item.id === "s-1")?.lane).toBe(1);
+    expect(result.filter((item) => item.pinned).some((item) => item.overflow)).toBe(
+      false,
+    );
+    expect(
+      result.filter((item) => item.pinned).every((item) => !item.overflow),
+    ).toBe(true);
+    expect(result.find((item) => item.overflow)?.count).toBe(3);
   });
 });

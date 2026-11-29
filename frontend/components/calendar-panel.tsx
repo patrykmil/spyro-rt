@@ -96,6 +96,7 @@ type Segment = {
   height: number;
   item?: Reservation;
   draft?: boolean;
+  pinned?: boolean;
   continued?: boolean;
   continues?: boolean;
 };
@@ -113,7 +114,12 @@ export function layoutSegments(
   input: Segment[],
   maxLanes = Number.POSITIVE_INFINITY,
 ): PlacedSegment[] {
-  const sorted = [...input].sort((a, b) => a.start - b.start || a.end - b.end);
+  const sorted = [...input].sort(
+    (a, b) =>
+      Number(Boolean(b.pinned)) - Number(Boolean(a.pinned)) ||
+      a.start - b.start ||
+      a.end - b.end,
+  );
   const result: PlacedSegment[] = [];
   let cluster: Segment[] = [];
   let clusterEnd = Number.NEGATIVE_INFINITY;
@@ -131,9 +137,15 @@ export function layoutSegments(
       }
       return { segment, lane };
     });
-    const hidden = placed.filter((item) => item.lane >= maxLanes);
-    const visible = placed.filter((item) => item.lane < maxLanes);
-    const lanes = hidden.length ? maxLanes + 1 : laneEnds.length;
+    const hidden = placed.filter(
+      (item) => item.lane >= maxLanes && !item.segment.pinned,
+    );
+    const visible = placed.filter(
+      (item) => item.lane < maxLanes || item.segment.pinned,
+    );
+    const lanes = hidden.length
+      ? Math.max(maxLanes, ...visible.map((item) => item.lane + 1)) + 1
+      : laneEnds.length;
     for (const { segment, lane } of visible) {
       result.push({ ...segment, lane, lanes });
     }
@@ -148,7 +160,7 @@ export function layoutSegments(
         end: Math.max(...hidden.map((item) => item.segment.end)),
         top,
         height: bottom - top,
-        lane: maxLanes,
+        lane: lanes - 1,
         lanes,
         overflow: true,
         count: hidden.length,
@@ -440,6 +452,7 @@ export function CalendarPanel({
                   top: ((start - day.start) / 3_600_000) * HOUR_HEIGHT,
                   height: Math.max(((end - start) / 3_600_000) * HOUR_HEIGHT, 14),
                   item,
+                  pinned: Boolean(clientId && item.clientId === clientId),
                   continued: itemStart < day.start,
                   continues: itemEnd > day.end,
                 });
