@@ -35,7 +35,7 @@ const errors = {
 
 export const app = new OpenAPIHono({
   defaultHook: (result, c) => {
-    if (!result.success) {
+    if ("error" in result) {
       return c.json(
         {
           error: {
