@@ -163,8 +163,8 @@
 }
 
 .selected-charger-slot--mine {
-  --stripe-color: var(--color-emerald-600);
-  --stripe-text: #fff;
+  --stripe-color: color-mix(in oklch, var(--color-emerald-600) 35%, transparent);
+  --stripe-text: var(--color-foreground);
 }
 
 .selected-charger-slot--other {

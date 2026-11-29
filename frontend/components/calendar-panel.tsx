@@ -577,14 +577,13 @@ export function CalendarPanel({
                           "absolute overflow-hidden px-1 text-[9px] leading-tight",
                           mine && hoveredId === item.id
                             ? "bg-sky-700/70 text-white"
-                            : mine
-                              ? "bg-emerald-600 text-white"
-                              : "bg-muted-foreground/20 text-foreground",
-                        segment.selected &&
-                          !(mine && hoveredId === item.id) &&
-                          (mine
-                            ? "selected-charger-slot selected-charger-slot--mine"
-                            : "selected-charger-slot selected-charger-slot--other"),
+                            : segment.selected
+                              ? mine
+                                ? "selected-charger-slot selected-charger-slot--mine"
+                                : "selected-charger-slot selected-charger-slot--other"
+                              : mine
+                                ? "bg-emerald-600 text-white"
+                                : "bg-muted-foreground/20 text-foreground",
                       )}
                         style={position}
                       >
