@@ -1,6 +1,6 @@
 import { sql } from "drizzle-orm";
-import { createDb } from "./client";
-import { chargers } from "./schema";
+import { createDb } from "./client.js";
+import { chargers } from "./schema.js";
 
 const db = createDb(process.env.DATABASE_URL ?? "");
 

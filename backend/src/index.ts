@@ -1,5 +1,5 @@
 import { Hono } from "hono";
-import { app } from "./app";
+import { app } from "./app.js";
 
 type VercelRequest = Request & { path?: string };
 
@@ -10,7 +10,7 @@ handler.all("*", (c) => {
   const raw = c.req.raw as VercelRequest;
   if (!raw.path) return app.fetch(raw);
 
-  const url = new URL(raw.url);
+  const url = new URL(c.req.url);
   const [pathname, query] = raw.path.split("?");
   url.pathname = pathname || "/";
   if (query) url.search = query;

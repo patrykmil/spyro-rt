@@ -12,13 +12,13 @@ import {
   reservationSchema,
 } from "@spyrosoft/shared";
 import { and, eq, gte, lte } from "drizzle-orm";
-import { dbCode, getDb } from "./db";
+import { dbCode, getDb } from "./db.js";
 import {
   fetchGeneration,
   findChargingWindow,
   londonDate,
   summarizeMix,
-} from "./energy";
+} from "./energy.js";
 
 const json = <T extends z.ZodType>(schema: T, description: string) => ({
   description,
