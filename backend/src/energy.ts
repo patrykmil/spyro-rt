@@ -55,10 +55,14 @@ export async function fetchGeneration(
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), 5000);
     try {
-      const response = await fetchImpl(`${API_URL}/${key}`, {
+      const response = (await fetchImpl(`${API_URL}/${key}`, {
         signal: controller.signal,
         headers: { Accept: "application/json" },
-      });
+      })) as unknown as {
+        ok: boolean;
+        status: number;
+        json(): Promise<unknown>;
+      };
       if (!response.ok) throw new Error(`Carbon Intensity API: ${response.status}`);
       const body = (await response.json()) as { data?: GenerationSlot[] };
       const slots = (body.data ?? [])
