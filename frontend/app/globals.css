@@ -156,8 +156,18 @@
 .selected-charger-slot {
   background-image: repeating-linear-gradient(
     45deg,
-    #b45309 0 4px,
-    #f59e0b 4px 8px
+    var(--stripe-color) 0 4px,
+    transparent 4px 8px
   );
-  color: #1c1917;
+  color: var(--stripe-text);
+}
+
+.selected-charger-slot--mine {
+  --stripe-color: var(--color-emerald-600);
+  --stripe-text: #fff;
+}
+
+.selected-charger-slot--other {
+  --stripe-color: color-mix(in oklch, var(--color-muted-foreground) 20%, transparent);
+  --stripe-text: var(--color-foreground);
 }

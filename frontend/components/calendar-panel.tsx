@@ -582,7 +582,9 @@ export function CalendarPanel({
                               : "bg-muted-foreground/20 text-foreground",
                         segment.selected &&
                           !(mine && hoveredId === item.id) &&
-                          "selected-charger-slot",
+                          (mine
+                            ? "selected-charger-slot selected-charger-slot--mine"
+                            : "selected-charger-slot selected-charger-slot--other"),
                       )}
                         style={position}
                       >
