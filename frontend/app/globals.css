@@ -179,10 +179,16 @@
     top: 3.5rem !important;
     left: 50% !important;
     right: auto !important;
+    bottom: auto !important;
     translate: none !important;
     transform: translateX(-50%) !important;
-    max-width: calc(100vw - 1rem);
-    max-height: calc(100dvh - 4rem);
+    width: max-content !important;
+    max-width: calc(100vw - 1rem) !important;
+    /* Fixed height wins over React Aria's inline max-height and stops the bottom edge moving. */
+    height: min(24rem, calc(100vh - 5rem)) !important;
+    height: min(24rem, calc(100svh - 5rem)) !important;
+    max-height: min(24rem, calc(100vh - 5rem)) !important;
+    max-height: min(24rem, calc(100svh - 5rem)) !important;
     overflow: auto;
   }
 
