@@ -119,7 +119,9 @@ describe("reservations", () => {
 
   it("offers map navigation for a reservation", async () => {
     renderApp(<Dashboard />);
-    fireEvent.click(await screen.findByRole("button", { name: "Navigate" }));
+    const navigate = await screen.findByRole("button", { name: "Navigate" });
+    expect(navigate).toHaveClass("text-foreground");
+    fireEvent.click(navigate);
 
     const google = await screen.findByRole("link", { name: "Google Maps" });
     expect(google).toHaveClass("text-foreground");

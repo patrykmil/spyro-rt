@@ -340,6 +340,7 @@ export function ReservationsPanel({
                     type="button"
                     size="xs"
                     variant="outline"
+                    className="text-foreground"
                     onClick={() =>
                       setNavigatingId(
                         navigatingId === reservation.id ? null : reservation.id,
