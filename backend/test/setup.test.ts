@@ -15,6 +15,16 @@ describe("API setup", () => {
     expect(await res.json()).toEqual({ ok: true });
   });
 
+  it("restores the original Vercel path before routing", async () => {
+    const request = new Request("https://example.com/") as Request & {
+      path?: string;
+    };
+    Object.defineProperty(request, "path", { value: "/api/health" });
+    const res = await vercelHandler.fetch(request);
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({ ok: true });
+  });
+
   it("publishes the OpenAPI spec with the health route", async () => {
     const res = await app.request("/api/openapi.json");
     const doc = (await res.json()) as {

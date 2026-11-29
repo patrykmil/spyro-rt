@@ -1,8 +1,20 @@
 import { Hono } from "hono";
 import { app } from "./app";
 
-// Vercel's Hono preset looks for a default export in src/index.ts that imports hono.
+type VercelRequest = Request & { path?: string };
+
+// Vercel's Hono preset rewrites the URL to "/" and puts the original path
+// in request.path, so rebuild the Request before passing it to the app.
 const handler = new Hono();
-handler.all("*", (c) => app.fetch(c.req.raw));
+handler.all("*", (c) => {
+  const raw = c.req.raw as VercelRequest;
+  if (!raw.path) return app.fetch(raw);
+
+  const url = new URL(raw.url);
+  const [pathname, query] = raw.path.split("?");
+  url.pathname = pathname || "/";
+  if (query) url.search = query;
+  return app.fetch(new Request(url, raw));
+});
 
 export default handler;
