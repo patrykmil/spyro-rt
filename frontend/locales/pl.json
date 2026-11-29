@@ -50,6 +50,8 @@
   "noReservationsInRange": "Brak rezerwacji w tym okresie.",
   "draftReservation": "Wybrany termin",
   "onlyMine": "Wyświetlaj tylko moje rezerwacje",
+  "navigate": "Nawiguj",
+  "close": "Zamknij",
   "exportReservations": "Eksportuj rezerwacje",
   "exportTitle": "Eksport moich rezerwacji",
   "exportCsv": "Pobierz CSV",

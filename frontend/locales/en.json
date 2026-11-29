@@ -50,6 +50,8 @@
   "noReservationsInRange": "No reservations in this period.",
   "draftReservation": "Selected slot",
   "onlyMine": "Show only my reservations",
+  "navigate": "Navigate",
+  "close": "Close",
   "exportReservations": "Export reservations",
   "exportTitle": "Export my reservations",
   "exportCsv": "Download CSV",

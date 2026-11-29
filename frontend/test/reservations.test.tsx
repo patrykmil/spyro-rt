@@ -1,4 +1,4 @@
-import { fireEvent, screen, waitFor } from "@testing-library/react";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { Dashboard } from "@/components/dashboard";
 import { TEST_CHARGER_ID, state } from "./handlers";
@@ -115,6 +115,29 @@ describe("reservations", () => {
       name: /London - Westminster/,
     });
     expect(trigger.closest('[data-slot="select"]')).toHaveClass("w-full");
+  });
+
+  it("offers map navigation for a reservation", async () => {
+    renderApp(<Dashboard />);
+    fireEvent.click(await screen.findByRole("button", { name: "Navigate" }));
+
+    const google = await screen.findByRole("link", { name: "Google Maps" });
+    expect(google).toHaveAttribute(
+      "href",
+      expect.stringContaining("google.com/maps/dir"),
+    );
+    expect(screen.getByRole("link", { name: "Waze" })).toHaveAttribute(
+      "href",
+      expect.stringContaining("waze.com/ul"),
+    );
+    expect(screen.getByRole("link", { name: "Apple Maps" })).toHaveAttribute(
+      "href",
+      expect.stringContaining("maps.apple.com"),
+    );
+
+    const row = google.closest("li") as HTMLElement;
+    fireEvent.click(within(row).getByRole("button", { name: "Close" }));
+    expect(screen.queryByRole("link", { name: "Google Maps" })).toBeNull();
   });
 
   it("cancels an own reservation and refreshes the list", async () => {

@@ -1,10 +1,10 @@
 "use client";
 
 import * as React from "react";
-import { RiCrosshairLine, RiMapPinLine } from "@remixicon/react";
+import { RiCrosshairLine, RiMapPinLine, RiNavigationLine } from "@remixicon/react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { Button, LinkButton } from "@/components/ui/button";
 import { DateTimePicker } from "@/components/date-time-picker";
 import {
   Select,
@@ -18,6 +18,11 @@ import { ApiError } from "@/lib/api";
 import { distanceKm, formatDateTime, formatDistance } from "@/lib/format";
 import { errorKey, useI18n } from "@/lib/i18n";
 import { requestLocation, useUserLocation } from "@/lib/location";
+import {
+  appleMapsUrl,
+  googleMapsUrl,
+  wazeUrl,
+} from "@/lib/navigation";
 import { cn } from "@/lib/utils";
 import {
   useCancelReservation,
@@ -71,6 +76,7 @@ export function ReservationsPanel({
   const cancel = useCancelReservation();
 
   const [notice, setNotice] = React.useState<Notice | null>(null);
+  const [navigatingId, setNavigatingId] = React.useState<string | null>(null);
   const chargerId = selectedChargerId ?? chargers.data?.[0]?.id;
   const startRef = React.useRef<HTMLButtonElement>(null);
   const [showApplied, setShowApplied] = React.useState(Boolean(prefill));
@@ -79,8 +85,8 @@ export function ReservationsPanel({
     if (prefill) startRef.current?.focus();
   }, [prefill]);
 
-  const chargerName = (id: string) =>
-    chargers.data?.find((charger) => charger.id === id)?.name ?? id;
+  const chargerFor = (id: string) => chargers.data?.find((charger) => charger.id === id);
+  const chargerName = (id: string) => chargerFor(id)?.name ?? id;
 
   const origin = React.useMemo(
     () =>
@@ -302,7 +308,9 @@ export function ReservationsPanel({
           <Skeleton className="h-12" />
         ) : mine.data?.length ? (
           <ul className="space-y-1.5">
-            {mine.data.map((reservation) => (
+            {mine.data.map((reservation) => {
+              const place = chargerFor(reservation.chargerId);
+              return (
               <li
                 key={reservation.id}
                 onMouseEnter={() => onHover(reservation.id)}
@@ -327,19 +335,77 @@ export function ReservationsPanel({
                     {formatDateTime(reservation.startsAt, intlLocale)}
                   </div>
                 </div>
-                <Button
-                  type="button"
-                  size="xs"
-                  variant="destructive"
-                  isDisabled={cancel.isPending}
-                  onClick={() => onCancel(reservation.id)}
-                >
-                  {cancel.isPending && cancel.variables?.id === reservation.id
-                    ? t("cancelling")
-                    : t("cancel")}
-                </Button>
+                <div className="flex flex-wrap gap-1.5">
+                  <Button
+                    type="button"
+                    size="xs"
+                    variant="outline"
+                    onClick={() =>
+                      setNavigatingId(
+                        navigatingId === reservation.id ? null : reservation.id,
+                      )
+                    }
+                  >
+                    <RiNavigationLine />
+                    {t("navigate")}
+                  </Button>
+                  <Button
+                    type="button"
+                    size="xs"
+                    variant="destructive"
+                    isDisabled={cancel.isPending}
+                    onClick={() => {
+                      setNavigatingId(null);
+                      onCancel(reservation.id);
+                    }}
+                  >
+                    {cancel.isPending && cancel.variables?.id === reservation.id
+                      ? t("cancelling")
+                      : t("cancel")}
+                  </Button>
+                </div>
+                {navigatingId === reservation.id && place ? (
+                  <div className="flex w-full flex-wrap gap-1.5 border-t pt-2">
+                    <LinkButton
+                      href={googleMapsUrl(place)}
+                      target="_blank"
+                      rel="noreferrer"
+                      size="xs"
+                      variant="outline"
+                    >
+                      Google Maps
+                    </LinkButton>
+                    <LinkButton
+                      href={wazeUrl(place)}
+                      target="_blank"
+                      rel="noreferrer"
+                      size="xs"
+                      variant="outline"
+                    >
+                      Waze
+                    </LinkButton>
+                    <LinkButton
+                      href={appleMapsUrl(place)}
+                      target="_blank"
+                      rel="noreferrer"
+                      size="xs"
+                      variant="outline"
+                    >
+                      Apple Maps
+                    </LinkButton>
+                    <Button
+                      type="button"
+                      size="xs"
+                      variant="ghost"
+                      onClick={() => setNavigatingId(null)}
+                    >
+                      {t("close")}
+                    </Button>
+                  </div>
+                ) : null}
               </li>
-            ))}
+              );
+            })}
           </ul>
         ) : (
           <p className="text-xs text-muted-foreground">{t("noReservations")}</p>
