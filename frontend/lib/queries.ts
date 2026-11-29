@@ -12,12 +12,31 @@ const clientListeners = new Set<() => void>();
 let currentClientId: string | undefined;
 let clientReady = false;
 
+export function generateClientId(): string {
+  const webCrypto = globalThis.crypto;
+  if (webCrypto && typeof webCrypto.randomUUID === "function") {
+    return webCrypto.randomUUID();
+  }
+  const bytes = new Uint8Array(16);
+  if (webCrypto && typeof webCrypto.getRandomValues === "function") {
+    webCrypto.getRandomValues(bytes);
+  } else {
+    for (let index = 0; index < bytes.length; index++) {
+      bytes[index] = Math.floor(Math.random() * 256);
+    }
+  }
+  bytes[6] = (bytes[6]! & 0x0f) | 0x40;
+  bytes[8] = (bytes[8]! & 0x3f) | 0x80;
+  const hex = [...bytes].map((byte) => byte.toString(16).padStart(2, "0")).join("");
+  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
+}
+
 function initClientId() {
   if (clientReady || typeof window === "undefined") return;
   clientReady = true;
   let id = window.localStorage.getItem(CLIENT_KEY);
   if (!id || !UUID.test(id)) {
-    id = crypto.randomUUID();
+    id = generateClientId();
     window.localStorage.setItem(CLIENT_KEY, id);
   }
   currentClientId = id;
