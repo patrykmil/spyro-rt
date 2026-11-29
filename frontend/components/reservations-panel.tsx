@@ -372,6 +372,7 @@ export function ReservationsPanel({
                       rel="noreferrer"
                       size="xs"
                       variant="outline"
+                      className="text-foreground"
                     >
                       Google Maps
                     </LinkButton>
@@ -381,6 +382,7 @@ export function ReservationsPanel({
                       rel="noreferrer"
                       size="xs"
                       variant="outline"
+                      className="text-foreground"
                     >
                       Waze
                     </LinkButton>
@@ -390,6 +392,7 @@ export function ReservationsPanel({
                       rel="noreferrer"
                       size="xs"
                       variant="outline"
+                      className="text-foreground"
                     >
                       Apple Maps
                     </LinkButton>

@@ -122,6 +122,7 @@ describe("reservations", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Navigate" }));
 
     const google = await screen.findByRole("link", { name: "Google Maps" });
+    expect(google).toHaveClass("text-foreground");
     expect(google).toHaveAttribute(
       "href",
       expect.stringContaining("google.com/maps/dir"),
