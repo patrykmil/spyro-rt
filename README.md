@@ -45,7 +45,8 @@ workspaces). W powłoce devenv są też skróty `web`, `api`, `db-generate`, `db
 (brak nakładania się rezerwacji na tej samej ładowarce).
 
 Testy API (health, OpenAPI, walidacja, algorytm okna) przechodzą przez `app.request()`
-bez podnoszenia serwera. Testy frontendu (Vitest + RTL + MSW) pokrywają 3 dni miksu i
+bez podnoszenia serwera; test zapisu rezerwacji używa realnej bazy `TEST_DATABASE_URL`
+i sprawdza 201/409 oraz anulowanie tylko przez właściciela. Testy frontendu (Vitest + RTL + MSW) pokrywają 3 dni miksu i
 wyróżnienie najczystszego, wybór godzin i wypełnienie formularza, mapowanie kodu błędu
 `CHARGER_BUSY` na komunikat, anulowanie rezerwacji i kalendarz. Największe ryzyko to
 logika wyboru okna i integralność rezerwacji — stąd testy jednostkowe algorytmu oraz
