@@ -20,6 +20,7 @@ describe("date time picker", () => {
     fireEvent.click(screen.getByRole("button", { name: "Start" }));
 
     expect(await screen.findByRole("grid")).toBeInTheDocument();
+    expect(screen.getByRole("dialog")).toHaveClass("mobile-date-popover");
     expect(screen.getByText("Czas")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /Godzina/ })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /Minuta/ })).toBeInTheDocument();

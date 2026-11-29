@@ -115,7 +115,7 @@ export function DateTimePicker({
         <RiCalendarLine className="size-4" />
         {value ? formatDateTime(value, intlLocale) : t("pickDate")}
       </Button>
-      <Popover className="w-auto p-0">
+      <Popover className="mobile-date-popover w-auto p-0">
         <div className="flex flex-col gap-2">
           <Calendar
             value={selectedDate}

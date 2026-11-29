@@ -171,3 +171,23 @@
   --stripe-color: color-mix(in oklch, var(--color-muted-foreground) 20%, transparent);
   --stripe-text: var(--color-foreground);
 }
+
+/* On phones, keep the calendar popover centered below the page header. */
+@media (max-width: 639px) {
+  .mobile-date-popover {
+    position: fixed !important;
+    top: 3.5rem !important;
+    left: 50% !important;
+    right: auto !important;
+    translate: none !important;
+    transform: translateX(-50%) !important;
+    max-width: calc(100vw - 1rem);
+    max-height: calc(100dvh - 4rem);
+    overflow: auto;
+  }
+
+  .mobile-date-popover[data-entering],
+  .mobile-date-popover[data-exiting] {
+    animation: none !important;
+  }
+}
