@@ -146,6 +146,14 @@ describe("reservation calendar", () => {
     ).toBeInTheDocument();
   });
 
+  it("marks reservations of the selected charger with stripes", async () => {
+    renderApp(<Dashboard />);
+    const slots = await screen.findAllByLabelText(/Charger A ·/);
+    expect(
+      slots.some((slot) => slot.classList.contains("selected-charger-slot")),
+    ).toBe(true);
+  });
+
   it("collapses extra overlapping reservations behind a +N chip", async () => {
     const startsAt = new Date();
     startsAt.setHours(startsAt.getHours() + 2, 0, 0, 0);

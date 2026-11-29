@@ -97,6 +97,7 @@ type Segment = {
   item?: Reservation;
   draft?: boolean;
   pinned?: boolean;
+  selected?: boolean;
   continued?: boolean;
   continues?: boolean;
 };
@@ -452,7 +453,10 @@ export function CalendarPanel({
                   top: ((start - day.start) / 3_600_000) * HOUR_HEIGHT,
                   height: Math.max(((end - start) / 3_600_000) * HOUR_HEIGHT, 14),
                   item,
-                  pinned: Boolean(clientId && item.clientId === clientId),
+                  selected: item.chargerId === draftChargerId,
+                  pinned:
+                    Boolean(clientId && item.clientId === clientId) ||
+                    item.chargerId === draftChargerId,
                   continued: itemStart < day.start,
                   continues: itemEnd > day.end,
                 });
@@ -468,6 +472,7 @@ export function CalendarPanel({
                   top: ((start - day.start) / 3_600_000) * HOUR_HEIGHT,
                   height: Math.max(((end - start) / 3_600_000) * HOUR_HEIGHT, 14),
                   draft: true,
+                  pinned: true,
                 });
               }
 
@@ -515,14 +520,18 @@ export function CalendarPanel({
                           data-slot="booking-draft"
                           title={t("draftReservation")}
                           className={cn(
-                            "pointer-events-none absolute overflow-hidden border-2 border-dashed px-1 text-[11px] leading-tight backdrop-blur-[1px]",
+                            "pointer-events-none absolute overflow-hidden border-2 border-dashed px-1 leading-tight backdrop-blur-[1px]",
+                            segment.lanes >= 3 ? "text-[9px]" : "text-[11px]",
                             draftInvalid
                               ? "border-destructive bg-destructive/10 text-destructive"
                               : "border-emerald-600 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400",
                           )}
                           style={position}
                         >
-                          {t("draftReservation")}
+                          {segment.lanes >= 3 && draftChargerId
+                            ? (codes.get(draftChargerId) ??
+                              draftChargerId.slice(0, 2).toUpperCase())
+                            : t("draftReservation")}
                         </div>
                       );
                     }
@@ -571,7 +580,10 @@ export function CalendarPanel({
                             : mine
                               ? "bg-emerald-600 text-white"
                               : "bg-muted-foreground/20 text-foreground",
-                        )}
+                        segment.selected &&
+                          !(mine && hoveredId === item.id) &&
+                          "selected-charger-slot",
+                      )}
                         style={position}
                       >
                         {label}

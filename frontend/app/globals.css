@@ -151,3 +151,13 @@
 .dark-map-tiles img {
   filter: invert(1) hue-rotate(180deg) brightness(0.85) contrast(0.9) saturate(0.8);
 }
+
+/* Reservations for the charger selected in panel 03. */
+.selected-charger-slot {
+  background-image: repeating-linear-gradient(
+    45deg,
+    #b45309 0 4px,
+    #f59e0b 4px 8px
+  );
+  color: #1c1917;
+}
