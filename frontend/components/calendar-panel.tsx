@@ -240,7 +240,29 @@ export function CalendarPanel({
 
   const scrollRef = React.useRef<HTMLDivElement>(null);
   const topScrollRef = React.useRef<HTMLDivElement>(null);
+  const verticalScrollRef = React.useRef<HTMLDivElement>(null);
   const dayRefs = React.useRef<Array<HTMLDivElement | null>>([]);
+
+  // Choosing a start or duration in the booking form brings its slot into view.
+  React.useEffect(() => {
+    const start = draft.start ? Date.parse(draft.start) : Number.NaN;
+    if (!Number.isFinite(start)) return;
+    const index = days.findIndex(
+      (day) => start >= day.start && start < day.end,
+    );
+    const day = dayRefs.current[index];
+    const horizontal = scrollRef.current;
+    const vertical = verticalScrollRef.current;
+    if (!day || !horizontal || !vertical) return;
+    horizontal.scrollLeft = Math.max(0, day.offsetLeft - SNAP_PADDING);
+    const time = new Date(start);
+    const hour = time.getHours() + time.getMinutes() / 60;
+    const center = hour + Math.min(draft.hours, 24 - hour) / 2;
+    vertical.scrollTop = Math.max(
+      0,
+      center * HOUR_HEIGHT - vertical.clientHeight / 2,
+    );
+  }, [draft.start, draft.hours, days, reservations.isPending, exporting]);
 
   // Hovering a reservation in the booking list scrolls its day into view.
   React.useEffect(() => {
@@ -482,7 +504,10 @@ export function CalendarPanel({
               }}
             />
           </div>
-          <div className="min-h-0 max-h-96 w-full overflow-x-hidden overflow-y-auto md:max-h-none md:flex-1">
+          <div
+            ref={verticalScrollRef}
+            className="min-h-0 max-h-96 w-full overflow-x-hidden overflow-y-auto md:max-h-none md:flex-1"
+          >
             <div
               ref={scrollRef}
               className="calendar-scroll relative w-full snap-none overflow-x-auto overflow-y-hidden md:snap-x md:snap-mandatory"

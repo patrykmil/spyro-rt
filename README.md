@@ -16,7 +16,7 @@
 | Najlepsze okno ładowania             | Użytkownik wybiera 1-6 pełnych godzin. API szuka najczystszego ciągłego bloku `hours × 2` slotów w ciągu 48 godzin. Okno może przechodzić przez północ. Wynik: początek, koniec i średni udział czystej energii. |
 | Rezerwacje                           | 6 dostępnych ładowarek. Rezerwacja 1-6 h, nie w przeszłości i najwyżej 7 dni do przodu, tylko jedna na daną ładowarkę w danym czasie; różne ładowarki mogą być zajęte równolegle. Dane trwale w bazie. |
 | Zarządzanie rezerwacjami             | Lista "moje rezerwacje", anulowanie, kalendarz 7 dni × 24 h (3 dni widoczne, przewijany) i komunikaty o błędach (np. zajęty termin).                                                                       |
-| Testy FE i BE                        | Vitest: 53 testy frontendu (RTL + MSW) i 16 backendu, w tym testy zapisu na realnej bazie testowej.                                                                                                             |
+| Testy FE i BE                        | Vitest: 54 testy frontendu (RTL + MSW) i 16 backendu, w tym testy zapisu na realnej bazie testowej.                                                                                                             |
 | Wdrożenie online                     | Dwa projekty Vercel (web i API) oraz baza Neon. Zmienne środowiskowe i migracje opisane niżej.                                                                                                                   |
 
 ## Uruchomienie lokalnie
@@ -128,7 +128,7 @@ Kody błędów: `VALIDATION_ERROR`, `CHARGER_NOT_FOUND`, `RESERVATION_NOT_FOUND`
   grupowanie dni), kontrakt API, walidacja i limit 7 dni. Osobny test integracyjny na `TEST_DATABASE_URL`
   sprawdza `201`, `409` przy nakładaniu, niezależność ładowarek i anulowanie tylko przez
   właściciela. To największe ryzyka: zła rekomendacja okna i utrata integralności rezerwacji.
-- **Frontend (53):** render 3 dni miksu, wybór godzin, wypełnienie formularza,
+- **Frontend (54):** render 3 dni miksu, wybór godzin, wypełnienie formularza,
   mapowanie kodu błędu na komunikat, anulowanie, kalendarz (w tym nakładania i limit torów),
   eksport, geolokalizacja i regex-y wrażliwe na strefy czasowe. Użyto RTL + MSW.
 

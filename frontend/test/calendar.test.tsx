@@ -1,7 +1,7 @@
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { http, HttpResponse } from "msw";
 import { describe, expect, it } from "vitest";
-import { layoutSegments } from "@/components/calendar-panel";
+import { CalendarPanel, layoutSegments } from "@/components/calendar-panel";
 import { Dashboard } from "@/components/dashboard";
 import {
   OTHER_CHARGER_ID,
@@ -76,6 +76,31 @@ describe("reservation calendar", () => {
       "data-variant",
       "destructive",
     );
+  });
+
+  it("focuses the draft hour when start or duration changes", async () => {
+    const start = new Date();
+    start.setHours(14, 0, 0, 0);
+    const renderDraft = (hours: number) =>
+      renderApp(
+        <CalendarPanel
+          draft={{ start: start.toISOString(), hours }}
+          hoveredId={null}
+          onHover={() => {}}
+          draftInvalid={false}
+        />,
+      );
+
+    for (const hours of [1, 6]) {
+      const view = renderDraft(hours);
+      const grid = await waitFor(() => {
+        const node = view.container.querySelector(".calendar-scroll");
+        expect(node).toBeInTheDocument();
+        return node as HTMLElement;
+      });
+      expect(grid.parentElement?.scrollTop).toBeGreaterThan(0);
+      view.unmount();
+    }
   });
 
   it("persists the filter and checkbox across remounts", async () => {
