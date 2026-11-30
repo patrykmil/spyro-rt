@@ -484,7 +484,7 @@ export function CalendarPanel({
           </div>
           <div
             ref={scrollRef}
-            className="calendar-scroll relative min-h-0 max-h-96 w-full snap-x snap-mandatory overflow-auto md:max-h-none md:flex-1"
+            className="calendar-scroll relative min-h-0 max-h-96 w-full snap-x snap-mandatory overflow-x-hidden overflow-y-auto md:max-h-none md:flex-1"
             style={{ scrollPaddingLeft: SNAP_PADDING }}
             onScroll={(event) =>
               syncScroll(event.currentTarget, topScrollRef.current)

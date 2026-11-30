@@ -172,13 +172,9 @@
   --stripe-text: var(--color-foreground);
 }
 
-/* The calendar scrolls horizontally above the days; hide the native bottom bar. */
-.calendar-scroll::-webkit-scrollbar:horizontal {
-  height: 0;
-}
-
+/* The top strip is the only horizontal scrollbar; the days keep vertical scroll. */
 .calendar-top-scroll {
-  height: 0.75rem;
+  height: 1rem;
   scrollbar-width: thin;
   scrollbar-color: var(--color-border) transparent;
 }
