@@ -115,20 +115,37 @@ export function layoutSegments(
   input: Segment[],
   maxLanes = Number.POSITIVE_INFINITY,
 ): PlacedSegment[] {
-  const sorted = [...input].sort(
-    (a, b) =>
-      Number(Boolean(b.pinned)) - Number(Boolean(a.pinned)) ||
-      a.start - b.start ||
-      a.end - b.end,
-  );
-  const result: PlacedSegment[] = [];
+  // Clusters must be built in time order, otherwise a later pinned segment can
+  // stretch a cluster and give overlapping blocks different lane counts.
+  const byStart = [...input].sort((a, b) => a.start - b.start || a.end - b.end);
+  const clusters: Segment[][] = [];
   let cluster: Segment[] = [];
   let clusterEnd = Number.NEGATIVE_INFINITY;
+
+  for (const segment of byStart) {
+    if (cluster.length > 0 && segment.start >= clusterEnd) {
+      clusters.push(cluster);
+      cluster = [];
+      clusterEnd = Number.NEGATIVE_INFINITY;
+    }
+    cluster.push(segment);
+    clusterEnd = Math.max(clusterEnd, segment.end);
+  }
+  if (cluster.length > 0) clusters.push(cluster);
+
+  const result: PlacedSegment[] = [];
   let clusterIndex = 0;
 
-  function flush() {
+  for (const group of clusters) {
+    // Inside a cluster, pinned segments get the first lanes.
+    const ordered = [...group].sort(
+      (a, b) =>
+        Number(Boolean(b.pinned)) - Number(Boolean(a.pinned)) ||
+        a.start - b.start ||
+        a.end - b.end,
+    );
     const laneEnds: number[] = [];
-    const placed = cluster.map((segment) => {
+    const placed = ordered.map((segment) => {
       let lane = laneEnds.findIndex((end) => end <= segment.start);
       if (lane === -1) {
         lane = laneEnds.length;
@@ -168,17 +185,6 @@ export function layoutSegments(
       });
     }
   }
-
-  for (const segment of sorted) {
-    if (cluster.length > 0 && segment.start >= clusterEnd) {
-      flush();
-      cluster = [];
-      clusterEnd = Number.NEGATIVE_INFINITY;
-    }
-    cluster.push(segment);
-    clusterEnd = Math.max(clusterEnd, segment.end);
-  }
-  if (cluster.length > 0) flush();
   return result;
 }
 

@@ -254,6 +254,28 @@ describe("segment layout", () => {
     });
   });
 
+  it("never puts overlapping segments on the same lane when some are pinned", () => {
+    const result = layoutSegments([
+      { id: "0", start: 0, end: 30, top: 0, height: 10, pinned: true },
+      { id: "1", start: 20, end: 50, top: 0, height: 10, pinned: true },
+      { id: "2", start: 50, end: 90, top: 0, height: 10, pinned: true },
+      { id: "3", start: 20, end: 40, top: 0, height: 10 },
+      { id: "4", start: 50, end: 60, top: 0, height: 10 },
+      { id: "5", start: 0, end: 40, top: 0, height: 10 },
+      { id: "6", start: 30, end: 50, top: 0, height: 10 },
+    ]);
+
+    for (let i = 0; i < result.length; i++) {
+      for (let j = i + 1; j < result.length; j++) {
+        const a = result[i]!;
+        const b = result[j]!;
+        if (a.lane === b.lane) {
+          expect(a.start >= b.end || b.start >= a.end).toBe(true);
+        }
+      }
+    }
+  });
+
   it("keeps pinned segments visible even when the cap is exceeded", () => {
     const input = Array.from({ length: 6 }, (_, index) => ({
       id: `s-${index}`,
