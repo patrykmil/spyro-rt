@@ -1,7 +1,4 @@
-# Green Charging
-
-Monorepo zadania rekrutacyjnego Codibly Academy 26/27: miks energetyczny UK, okno ładowania
-i rezerwacje ładowarek.
+## Linki
 
 - Repozytorium: https://github.com/patrykmil/spyro-rt
 - Działająca aplikacja: `https://spyro-delta.vercel.app/`
@@ -29,75 +26,53 @@ Wymagany Node 24 i pnpm.
 ### devenv
 
 ```bash
-direnv allow          # albo: devenv shell
-pnpm install          # devenv robi to sam przy wejściu, gdy zmieni się lockfile
-devenv up             # postgres + API (:3001) + web (:3000)
+# Uruchomienie
+direnv allow                    # albo: devenv shell
+pnpm install
+devenv up                       # Postgres + API (:3001) + web (:3000)
+pnpm db:migrate && pnpm db:seed
+
+# Testy
+pnpm test                       # backend + frontend
+
+# Zatrzymanie
+devenv processes down
 ```
+
+### Docker Compose
+
+```bash
+# Uruchomienie
+docker compose up --build
+
+# Testy
+docker compose exec api pnpm test && docker compose exec web pnpm test   # backend + frontend
+
+# Zatrzymanie
+docker compose down
+```
+
+Przy pierwszym starcie usługa `migrate` aplikuje migracje i robi seed. Kod jest podmontowany, więc zmiany przeładowują się na gorąco.
 
 - Web: http://localhost:3000
-- API + Swagger UI: http://localhost:3001/api/docs
-- OpenAPI JSON: http://localhost:3001/api/openapi.json
-- Bazy: `spyrosoft`, `spyrosoft_test` (użytkownik `spyrosoft`); `DATABASE_URL` i
-  `TEST_DATABASE_URL` są ustawiane w powłoce devenv.
+- API + Swagger: http://localhost:3001/api/docs
+- Postgres: `127.0.0.1:5432`, bazy `spyrosoft` i `spyrosoft_test`
+- `docker compose down -v` zatrzymuje stack i czyści dane
 
-Gdy porty 3000/3001 są zajęte (np. równoległa praca w innym worktree), wybierz własne i
-ustaw `API_ORIGIN`, żeby `next.config.ts` przepisywał `/api/*` na wybrany API:
+Polecenia roota: `pnpm dev`, `pnpm build`, `pnpm test`, `pnpm typecheck`, `pnpm lint`, `pnpm db:generate`, `pnpm db:migrate`, `pnpm db:seed`.
 
-```bash
-pnpm db:migrate && pnpm db:seed
-PORT=4317 pnpm --filter @spyrosoft/api start
-PORT=5317 API_ORIGIN=http://127.0.0.1:4317 pnpm --filter @spyrosoft/web dev
-```
+## Architektura i kluczowe decyzje
 
-### Docker Compose (alternatywa dla devenv)
+### `shared/` — wspólny kontrakt
 
-Jeśli nie używasz devenv, najpierw zatrzymaj go, żeby nie kolidował na portach:
-`devenv processes down`. Potem:
-
-```bash
-docker compose up --build
-```
-
-- Web: http://localhost:3000, API + Swagger: http://localhost:3001/api/docs.
-- Postgres na `127.0.0.1:5432` z bazami `spyrosoft` i `spyrosoft_test`.
-- Przy pierwszym starcie usługa `migrate` aplikuje migracje i robi seed (3 ładowarki).
-- Kod jest podmontowany, więc zmiany przeładowują się na gorąco; `pnpm install`
-  w kontenerach korzysta z volumes `node_modules` i pnpm store.
-- Testy: `docker compose exec api pnpm test` (test rezerwacji używa `spyrosoft_test`).
-- `docker compose down -v` zatrzymuje wszystko i czyści dane bazy.
-
-## Struktura
-
-| Katalog | Co |
-|---|---|
-| `frontend/` | Next.js 16 + React 19 + shadcn (preset `b7C9wTmD2`, base `aria`, Tailwind v4); 4 panele, PL/EN, jasny/ciemny motyw |
-| `backend/` | Hono + `@hono/zod-openapi`; `src/app.ts` (wspólna logika), `src/server.ts` (Node), `api/index.ts` (Vercel) |
-| `database/` | Drizzle + `pg`, `drizzle.config.ts`; schema i migracje w Kroku 2 |
-| `shared/` | schematy Zod i stałe współdzielone przez FE/BE |
-
-## Komendy
-
-`pnpm dev`, `pnpm build`, `pnpm test`, `pnpm typecheck`, `pnpm lint`,
-`pnpm db:generate`, `pnpm db:migrate`, `pnpm db:seed` — uruchamiane z roota (przez pnpm
-workspaces). W powłoce devenv są też skróty `web`, `api`, `db-generate`, `db-migrate`, `db-seed`.
-`db:migrate` używa `DATABASE_URL_UNPOOLED` (direct), `db:seed` jest idempotentny i wkłada 3
-ładowarki. Tabele: `chargers`, `reservations` z `CHECK` na 1-6 h i `EXCLUDE USING gist`
-(brak nakładania się rezerwacji na tej samej ładowarce).
-
-Testy API (health, OpenAPI, walidacja, algorytm okna) przechodzą przez `app.request()`
-bez podnoszenia serwera; test zapisu rezerwacji używa realnej bazy `TEST_DATABASE_URL`
-i sprawdza 201/409 oraz anulowanie tylko przez właściciela. Testy frontendu (Vitest + RTL + MSW) pokrywają 3 dni miksu i
-wyróżnienie najczystszego, wybór godzin i wypełnienie formularza, mapowanie kodu błędu
-`CHARGER_BUSY` na komunikat, anulowanie rezerwacji i kalendarz. Największe ryzyko to
-logika wyboru okna i integralność rezerwacji — stąd testy jednostkowe algorytmu oraz
-kontraktu API; E2E świadomie pominięte.
+- Schematy Zod i typy są współdzielone przez frontend i backend, więc zmiana kształtu
+  danych nie rozjeżdża klienta z API.
 
 ### Frontend — Next.js
 
 - Względne `/api/*` i rewrites w `next.config.ts`: przeglądarka zawsze woła tę samą
   domenę, więc nie ma CORS; `API_ORIGIN` wskazuje na wdrożone API.
 - Cztery stałe panele na jednej stronie — układ jest przewidywalny
-  na telefonie i desktopie.
 - PL/EN oparte na `error.code` API, a nie na treści angielskiego komunikatu.
 - Kalendarz ogranicza liczbę torów i chowa nadmiar za `+N`, ale własne rezerwacje
   i wybrana ładowarka są zawsze widoczne.
@@ -111,10 +86,7 @@ kontraktu API; E2E świadomie pominięte.
 - Anonimowy `clientId` zamiast logowania: UUID w `localStorage` identyfikuje "moje"
   rezerwacje, a serwer sprawdza właściciela przy anulowaniu.
 
-`neon init` + `neon deploy` zapisują do `.env.local` (ignorowany): `DATABASE_URL` (pooled — API),
-`DATABASE_URL_UNPOOLED` (direct — migracje `pnpm db:migrate`) i `NEON_BRANCH*` (potrzebne przez
-`neon.ts`). Te same zmienne ustaw w projekcie Vercel `api`. Powłoka devenv nadpisuje lokalnie
-`DATABASE_URL` bazą lokalną — żeby użyć Neon, uruchom API z env z `.env.local`:
+### Baza danych — Neon Postgres z Drizzle
 
 - `EXCLUDE USING gist (charger_id, tstzrange(...))` pilnuje braku nakładania się
   rezerwacji tej samej ładowarki nawet przy współbieżnych zapytaniach — sama walidacja
@@ -169,15 +141,6 @@ Kody błędów: `VALIDATION_ERROR`, `CHARGER_NOT_FOUND`, `RESERVATION_NOT_FOUND`
   do Google Maps, Waze i Apple Maps.
 - Kalendarz z limitem torów i przyciskiem `+N`, własne rezerwacje zawsze widoczne
   i wyróżnione pasami.
-
-## Wdrożenie
-
-1. Neon: branch `production` z migracjami `0000` i `0001` oraz 6 ładowarkami.
-2. Vercel — dwa projekty z tego samego repo:
-   - API: Root Directory `backend`, preset Hono, `DATABASE_URL` (pooled Neon).
-   - Web: Root Directory `frontend`, `API_ORIGIN=https://<api-url>` ustawione przed buildem.
-3. `DATABASE_URL_UNPOOLED` służy tylko do migracji (`pnpm db:migrate`), nie do runtime API.
-4. Zmiana `API_ORIGIN` wymaga ponownego deployu webu.
 
 ## Sytuacje wyjątkowe
 
