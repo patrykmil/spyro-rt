@@ -482,214 +482,216 @@ export function CalendarPanel({
               }}
             />
           </div>
-          <div
-            ref={scrollRef}
-            className="calendar-scroll relative min-h-0 max-h-96 w-full snap-x snap-mandatory overflow-x-hidden overflow-y-auto md:max-h-none md:flex-1"
-            style={{ scrollPaddingLeft: SNAP_PADDING }}
-            onScroll={(event) =>
-              syncScroll(event.currentTarget, topScrollRef.current)
-            }
-          >
+          <div className="min-h-0 max-h-96 w-full overflow-x-hidden overflow-y-auto md:max-h-none md:flex-1">
             <div
-              className="grid"
-              style={{
-                gap: DAY_GAP,
-                gridTemplateColumns: `${HOUR_GUTTER}px repeat(${BOOKING_HORIZON_DAYS}, calc((100% - ${
-                  HOUR_GUTTER + VISIBLE_DAYS * DAY_GAP
-                }px) / ${VISIBLE_DAYS}))`,
-              }}
+              ref={scrollRef}
+              className="calendar-scroll relative w-full snap-x snap-mandatory overflow-x-auto overflow-y-hidden"
+              style={{ scrollPaddingLeft: SNAP_PADDING }}
+              onScroll={(event) =>
+                syncScroll(event.currentTarget, topScrollRef.current)
+              }
             >
-              <div className="sticky left-0 z-10 bg-background" />
-              {days.map((day) => (
-                <div
-                  key={day.start}
-                  className="truncate snap-start border-b pb-1 text-[11px] font-medium capitalize"
-                >
-                  {formatDate(new Date(day.start), intlLocale, {
-                    weekday: "short",
-                    day: "numeric",
-                    month: "short",
-                  })}
-                </div>
-              ))}
-
               <div
-                className="sticky left-0 z-10 bg-background"
-                style={{ height: 24 * HOUR_HEIGHT }}
+                className="grid"
+                style={{
+                  gap: DAY_GAP,
+                  gridTemplateColumns: `${HOUR_GUTTER}px repeat(${BOOKING_HORIZON_DAYS}, calc((100% - ${
+                    HOUR_GUTTER + VISIBLE_DAYS * DAY_GAP
+                  }px) / ${VISIBLE_DAYS}))`,
+                }}
               >
-                <div className="relative h-full">
-                  {HOURS.map((hour) => (
-                    <div
-                      key={hour}
-                      className="absolute right-1 -translate-y-1/2 font-mono text-[9px] text-muted-foreground"
-                      style={{ top: hour * HOUR_HEIGHT }}
-                    >
-                      {formatHour(hour)}
-                    </div>
-                  ))}
-                </div>
-              </div>
+                <div className="sticky left-0 z-10 bg-background" />
+                {days.map((day) => (
+                  <div
+                    key={day.start}
+                    className="truncate snap-start border-b pb-1 text-[11px] font-medium capitalize"
+                  >
+                    {formatDate(new Date(day.start), intlLocale, {
+                      weekday: "short",
+                      day: "numeric",
+                      month: "short",
+                    })}
+                  </div>
+                ))}
 
-              {days.map((day, index) => {
-              const segments: Segment[] = [];
-
-              for (const item of visible) {
-                const itemStart = Date.parse(item.startsAt);
-                const itemEnd = Date.parse(item.endsAt);
-                if (itemStart >= day.end || itemEnd <= day.start) continue;
-                const start = Math.max(itemStart, day.start);
-                const end = Math.min(itemEnd, day.end);
-                segments.push({
-                  id: item.id,
-                  start,
-                  end,
-                  top: ((start - day.start) / 3_600_000) * HOUR_HEIGHT,
-                  height: Math.max(((end - start) / 3_600_000) * HOUR_HEIGHT, 14),
-                  item,
-                  selected: item.chargerId === draftChargerId,
-                  pinned:
-                    Boolean(clientId && item.clientId === clientId) ||
-                    item.chargerId === draftChargerId,
-                  continued: itemStart < day.start,
-                  continues: itemEnd > day.end,
-                });
-              }
-
-              if (showDraft && draftStart < day.end && draftEnd > day.start) {
-                const start = Math.max(draftStart, day.start);
-                const end = Math.min(draftEnd, day.end);
-                segments.push({
-                  id: "draft",
-                  start,
-                  end,
-                  top: ((start - day.start) / 3_600_000) * HOUR_HEIGHT,
-                  height: Math.max(((end - start) / 3_600_000) * HOUR_HEIGHT, 14),
-                  draft: true,
-                  pinned: true,
-                });
-              }
-
-              return (
                 <div
-                  key={day.start}
-                  ref={(node) => {
-                    dayRefs.current[index] = node;
-                  }}
-                  className="relative snap-start border-l"
-                  style={{
-                    height: 24 * HOUR_HEIGHT,
-                    backgroundImage: `repeating-linear-gradient(to bottom, var(--color-border) 0 1px, transparent 1px ${HOUR_HEIGHT}px)`,
-                  }}
+                  className="sticky left-0 z-10 bg-background"
+                  style={{ height: 24 * HOUR_HEIGHT }}
                 >
-                  {layoutSegments(
-                    segments,
-                    showAllLanes ? Number.POSITIVE_INFINITY : MAX_LANES,
-                  ).map((segment) => {
-                    const position = {
-                      top: segment.top,
-                      height: segment.height,
-                      left: `calc(${(segment.lane / segment.lanes) * 100}% + 2px)`,
-                      width: `calc(${100 / segment.lanes}% - 4px)`,
-                    };
+                  <div className="relative h-full">
+                    {HOURS.map((hour) => (
+                      <div
+                        key={hour}
+                        className="absolute right-1 -translate-y-1/2 font-mono text-[9px] text-muted-foreground"
+                        style={{ top: hour * HOUR_HEIGHT }}
+                      >
+                        {formatHour(hour)}
+                      </div>
+                    ))}
+                  </div>
+                </div>
 
-                    if (segment.overflow) {
-                      return (
-                        <button
-                          key={segment.id}
-                          type="button"
-                          title={t("showHiddenReservations", {
-                            count: segment.count ?? 0,
-                          })}
-                          className="absolute overflow-hidden border bg-foreground/10 px-0.5 text-[9px] leading-tight"
-                          style={position}
-                          onClick={() => setShowAllLanes(true)}
-                        >
-                          +{segment.count}
-                        </button>
-                      );
-                    }
+                {days.map((day, index) => {
+                const segments: Segment[] = [];
 
-                    if (segment.draft) {
+                for (const item of visible) {
+                  const itemStart = Date.parse(item.startsAt);
+                  const itemEnd = Date.parse(item.endsAt);
+                  if (itemStart >= day.end || itemEnd <= day.start) continue;
+                  const start = Math.max(itemStart, day.start);
+                  const end = Math.min(itemEnd, day.end);
+                  segments.push({
+                    id: item.id,
+                    start,
+                    end,
+                    top: ((start - day.start) / 3_600_000) * HOUR_HEIGHT,
+                    height: Math.max(((end - start) / 3_600_000) * HOUR_HEIGHT, 14),
+                    item,
+                    selected: item.chargerId === draftChargerId,
+                    pinned:
+                      Boolean(clientId && item.clientId === clientId) ||
+                      item.chargerId === draftChargerId,
+                    continued: itemStart < day.start,
+                    continues: itemEnd > day.end,
+                  });
+                }
+
+                if (showDraft && draftStart < day.end && draftEnd > day.start) {
+                  const start = Math.max(draftStart, day.start);
+                  const end = Math.min(draftEnd, day.end);
+                  segments.push({
+                    id: "draft",
+                    start,
+                    end,
+                    top: ((start - day.start) / 3_600_000) * HOUR_HEIGHT,
+                    height: Math.max(((end - start) / 3_600_000) * HOUR_HEIGHT, 14),
+                    draft: true,
+                    pinned: true,
+                  });
+                }
+
+                return (
+                  <div
+                    key={day.start}
+                    ref={(node) => {
+                      dayRefs.current[index] = node;
+                    }}
+                    className="relative snap-start border-l"
+                    style={{
+                      height: 24 * HOUR_HEIGHT,
+                      backgroundImage: `repeating-linear-gradient(to bottom, var(--color-border) 0 1px, transparent 1px ${HOUR_HEIGHT}px)`,
+                    }}
+                  >
+                    {layoutSegments(
+                      segments,
+                      showAllLanes ? Number.POSITIVE_INFINITY : MAX_LANES,
+                    ).map((segment) => {
+                      const position = {
+                        top: segment.top,
+                        height: segment.height,
+                        left: `calc(${(segment.lane / segment.lanes) * 100}% + 2px)`,
+                        width: `calc(${100 / segment.lanes}% - 4px)`,
+                      };
+
+                      if (segment.overflow) {
+                        return (
+                          <button
+                            key={segment.id}
+                            type="button"
+                            title={t("showHiddenReservations", {
+                              count: segment.count ?? 0,
+                            })}
+                            className="absolute overflow-hidden border bg-foreground/10 px-0.5 text-[9px] leading-tight"
+                            style={position}
+                            onClick={() => setShowAllLanes(true)}
+                          >
+                            +{segment.count}
+                          </button>
+                        );
+                      }
+
+                      if (segment.draft) {
+                        return (
+                          <div
+                            key="draft"
+                            data-slot="booking-draft"
+                            title={t("draftReservation")}
+                            className={cn(
+                              "pointer-events-none absolute overflow-hidden border-2 border-dashed px-1 leading-tight backdrop-blur-[1px]",
+                              segment.lanes >= 3 ? "text-[9px]" : "text-[11px]",
+                              draftInvalid
+                                ? "border-destructive bg-destructive/10 text-destructive"
+                                : "border-emerald-600 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400",
+                            )}
+                            style={position}
+                          >
+                            {segment.lanes >= 3 && draftChargerId
+                              ? (codes.get(draftChargerId) ??
+                                draftChargerId.slice(0, 2).toUpperCase())
+                              : t("draftReservation")}
+                          </div>
+                        );
+                      }
+
+                      const item = segment.item!;
+                      const mine = Boolean(clientId && item.clientId === clientId);
+                      const name =
+                        chargers.data?.find(
+                          (charger) => charger.id === item.chargerId,
+                        )?.name ?? item.chargerId;
+                      const time = formatTime(item.startsAt, intlLocale);
+                      const markers = [
+                        segment.continued ? t("continuedFrom") : "",
+                        segment.continues ? t("continuesNextDay") : "",
+                      ].filter(Boolean);
+                      const fullLabel = [name, time, ...markers].join(" · ");
+                      const compact = segment.lanes >= 3;
+                      const shortName =
+                        codes.get(item.chargerId) ?? name.slice(0, 2).toUpperCase();
+                      const label = compact
+                        ? [
+                            shortName,
+                            segment.lanes <= MAX_LANES ? time : "",
+                            ...markers,
+                          ]
+                            .filter(Boolean)
+                            .join(" · ")
+                        : fullLabel;
+
                       return (
                         <div
-                          key="draft"
-                          data-slot="booking-draft"
-                          title={t("draftReservation")}
+                          key={item.id}
+                          title={fullLabel}
+                          aria-label={fullLabel}
+                          data-own={mine ? "true" : "false"}
+                          onMouseEnter={() => {
+                            if (mine) onHover(item.id);
+                          }}
+                          onMouseLeave={() => {
+                            if (mine) onHover(null);
+                          }}
                           className={cn(
-                            "pointer-events-none absolute overflow-hidden border-2 border-dashed px-1 leading-tight backdrop-blur-[1px]",
-                            segment.lanes >= 3 ? "text-[9px]" : "text-[11px]",
-                            draftInvalid
-                              ? "border-destructive bg-destructive/10 text-destructive"
-                              : "border-emerald-600 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400",
-                          )}
+                            "absolute overflow-hidden px-1 text-[9px] leading-tight",
+                            mine && hoveredId === item.id
+                              ? "bg-sky-700/70 text-white"
+                              : segment.selected
+                                ? mine
+                                  ? "selected-charger-slot selected-charger-slot--mine"
+                                  : "selected-charger-slot selected-charger-slot--other"
+                                : mine
+                                  ? "bg-emerald-600 text-white"
+                                  : "bg-muted-foreground/20 text-foreground",
+                        )}
                           style={position}
                         >
-                          {segment.lanes >= 3 && draftChargerId
-                            ? (codes.get(draftChargerId) ??
-                              draftChargerId.slice(0, 2).toUpperCase())
-                            : t("draftReservation")}
+                          {label}
                         </div>
                       );
-                    }
-
-                    const item = segment.item!;
-                    const mine = Boolean(clientId && item.clientId === clientId);
-                    const name =
-                      chargers.data?.find(
-                        (charger) => charger.id === item.chargerId,
-                      )?.name ?? item.chargerId;
-                    const time = formatTime(item.startsAt, intlLocale);
-                    const markers = [
-                      segment.continued ? t("continuedFrom") : "",
-                      segment.continues ? t("continuesNextDay") : "",
-                    ].filter(Boolean);
-                    const fullLabel = [name, time, ...markers].join(" · ");
-                    const compact = segment.lanes >= 3;
-                    const shortName =
-                      codes.get(item.chargerId) ?? name.slice(0, 2).toUpperCase();
-                    const label = compact
-                      ? [
-                          shortName,
-                          segment.lanes <= MAX_LANES ? time : "",
-                          ...markers,
-                        ]
-                          .filter(Boolean)
-                          .join(" · ")
-                      : fullLabel;
-
-                    return (
-                      <div
-                        key={item.id}
-                        title={fullLabel}
-                        aria-label={fullLabel}
-                        data-own={mine ? "true" : "false"}
-                        onMouseEnter={() => {
-                          if (mine) onHover(item.id);
-                        }}
-                        onMouseLeave={() => {
-                          if (mine) onHover(null);
-                        }}
-                        className={cn(
-                          "absolute overflow-hidden px-1 text-[9px] leading-tight",
-                          mine && hoveredId === item.id
-                            ? "bg-sky-700/70 text-white"
-                            : segment.selected
-                              ? mine
-                                ? "selected-charger-slot selected-charger-slot--mine"
-                                : "selected-charger-slot selected-charger-slot--other"
-                              : mine
-                                ? "bg-emerald-600 text-white"
-                                : "bg-muted-foreground/20 text-foreground",
-                      )}
-                        style={position}
-                      >
-                        {label}
-                      </div>
-                    );
-                  })}
-                </div>
-              );
-            })}
+                    })}
+                  </div>
+                );
+              })}
+              </div>
             </div>
           </div>
         </div>

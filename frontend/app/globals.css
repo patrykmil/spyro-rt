@@ -172,7 +172,15 @@
   --stripe-text: var(--color-foreground);
 }
 
-/* The top strip is the only horizontal scrollbar; the days keep vertical scroll. */
+/* The top strip is the only visible horizontal scrollbar; the days keep touch panning. */
+.calendar-scroll {
+  scrollbar-width: none;
+}
+
+.calendar-scroll::-webkit-scrollbar {
+  display: none;
+}
+
 .calendar-top-scroll {
   height: 1rem;
   scrollbar-width: thin;
