@@ -1,0 +1,11 @@
+FROM node:24-alpine
+
+ENV COREPACK_ENABLE_DOWNLOAD_PROMPT=0
+RUN corepack enable && pnpm config set store-dir /pnpm-store --global
+
+WORKDIR /app
+
+EXPOSE 3000 3001
+
+# The repository is bind-mounted at runtime; each container installs workspace
+# dependencies into its own node_modules volume before starting.
