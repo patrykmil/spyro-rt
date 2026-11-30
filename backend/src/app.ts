@@ -2,6 +2,7 @@ import { swaggerUI } from "@hono/swagger-ui";
 import { createRoute, OpenAPIHono, z } from "@hono/zod-openapi";
 import { chargers, reservations } from "@spyrosoft/database";
 import {
+  BOOKING_HORIZON_DAYS,
   chargingWindowSchema,
   chargerSchema,
   dateRangeSchema,
@@ -211,6 +212,20 @@ app.openapi(createReservation, async (c) => {
         error: {
           code: "VALIDATION_ERROR",
           message: "Reservation cannot start in the past",
+        },
+      },
+      400,
+    );
+  }
+  if (
+    Date.parse(body.startsAt) >
+    Date.now() + BOOKING_HORIZON_DAYS * 86_400_000
+  ) {
+    return c.json(
+      {
+        error: {
+          code: "VALIDATION_ERROR",
+          message: `Reservation cannot start more than ${BOOKING_HORIZON_DAYS} days ahead`,
         },
       },
       400,

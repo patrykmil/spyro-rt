@@ -2,7 +2,10 @@
 
 import * as React from "react";
 import { RiDownloadLine } from "@remixicon/react";
-import type { Reservation } from "@spyrosoft/shared";
+import {
+  BOOKING_HORIZON_DAYS,
+  type Reservation,
+} from "@spyrosoft/shared";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button, LinkButton } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -41,6 +44,10 @@ import { cn } from "@/lib/utils";
 
 const HOUR_HEIGHT = 26;
 const HOURS = Array.from({ length: 24 }, (_, hour) => hour);
+const HOUR_GUTTER = 40;
+const DAY_GAP = 8;
+const VISIBLE_DAYS = 3;
+const SNAP_PADDING = 48;
 
 const SETTINGS_KEY = "green-charging-calendar-preferences";
 
@@ -222,7 +229,7 @@ export function CalendarPanel({
   const days = React.useMemo(() => {
     const first = new Date();
     first.setHours(0, 0, 0, 0);
-    return Array.from({ length: 3 }, (_, index) => {
+    return Array.from({ length: BOOKING_HORIZON_DAYS }, (_, index) => {
       const day = new Date(first);
       day.setDate(day.getDate() + index);
       const next = new Date(day);
@@ -230,6 +237,42 @@ export function CalendarPanel({
       return { start: day.getTime(), end: next.getTime() };
     });
   }, []);
+
+  const scrollRef = React.useRef<HTMLDivElement>(null);
+  const topScrollRef = React.useRef<HTMLDivElement>(null);
+  const dayRefs = React.useRef<Array<HTMLDivElement | null>>([]);
+
+  // Hovering a reservation in the booking list scrolls its day into view.
+  React.useEffect(() => {
+    if (!hoveredId) return;
+    const item = reservations.data?.find((row) => row.id === hoveredId);
+    const index = item
+      ? days.findIndex(
+          (day) =>
+            Date.parse(item.startsAt) >= day.start &&
+            Date.parse(item.startsAt) < day.end,
+        )
+      : -1;
+    const day = dayRefs.current[index];
+    const container = scrollRef.current;
+    if (!day || !container) return;
+    const box = container.getBoundingClientRect();
+    const rect = day.getBoundingClientRect();
+    const alreadyVisible =
+      rect.left >= box.left + HOUR_GUTTER - 1 && rect.right <= box.right + 1;
+    if (!alreadyVisible) {
+      container.scrollLeft = Math.max(0, day.offsetLeft - SNAP_PADDING);
+    }
+  }, [hoveredId, reservations.data, days]);
+
+  function syncScroll(from: HTMLDivElement | null, to: HTMLDivElement | null) {
+    if (!from || !to) return;
+    const fromMax = from.scrollWidth - from.clientWidth;
+    const toMax = to.scrollWidth - to.clientWidth;
+    if (fromMax <= 0 || toMax <= 0) return;
+    const next = (from.scrollLeft / fromMax) * toMax;
+    if (Math.abs(to.scrollLeft - next) > 1) to.scrollLeft = next;
+  }
 
   const exportRows = React.useMemo(
     () =>
@@ -346,6 +389,12 @@ export function CalendarPanel({
       (filter === "all" || item.chargerId === filter) &&
       (!onlyMine || item.clientId === clientId),
   );
+  const hoveredItem = hoveredId
+    ? (reservations.data ?? []).find((item) => item.id === hoveredId)
+    : undefined;
+  if (hoveredItem && !visible.some((item) => item.id === hoveredItem.id)) {
+    visible.push(hoveredItem);
+  }
   const draftChargerId = draft.chargerId ?? chargers.data?.[0]?.id;
   const draftStart = draft.start ? Date.parse(draft.start) : Number.NaN;
   const draftEnd = draftStart + draft.hours * 3_600_000;
@@ -415,35 +464,73 @@ export function CalendarPanel({
           </p>
         ) : null}
 
-        <ScrollArea className="min-h-0 max-h-96 w-full md:max-h-none md:flex-1">
-          <div className="grid min-w-[560px] grid-cols-[40px_repeat(3,minmax(0,1fr))] gap-2">
-            <div />
-            {days.map((day) => (
-              <div
-                key={day.start}
-                className="truncate border-b pb-1 text-[11px] font-medium capitalize"
-              >
-                {formatDate(new Date(day.start), intlLocale, {
-                  weekday: "short",
-                  day: "numeric",
-                  month: "short",
-                })}
-              </div>
-            ))}
-
-            <div className="relative" style={{ height: 24 * HOUR_HEIGHT }}>
-              {HOURS.map((hour) => (
+        <div className="flex min-h-0 flex-1 flex-col">
+          <div
+            ref={topScrollRef}
+            aria-hidden="true"
+            tabIndex={-1}
+            className="calendar-top-scroll overflow-x-auto overflow-y-hidden"
+            onScroll={(event) =>
+              syncScroll(event.currentTarget, scrollRef.current)
+            }
+          >
+            <div
+              style={{
+                width: `calc(${(BOOKING_HORIZON_DAYS / VISIBLE_DAYS) * 100}% - ${
+                  (BOOKING_HORIZON_DAYS / VISIBLE_DAYS - 1) * HOUR_GUTTER
+                }px)`,
+              }}
+            />
+          </div>
+          <div
+            ref={scrollRef}
+            className="calendar-scroll relative min-h-0 max-h-96 w-full snap-x snap-mandatory overflow-auto md:max-h-none md:flex-1"
+            style={{ scrollPaddingLeft: SNAP_PADDING }}
+            onScroll={(event) =>
+              syncScroll(event.currentTarget, topScrollRef.current)
+            }
+          >
+            <div
+              className="grid"
+              style={{
+                gap: DAY_GAP,
+                gridTemplateColumns: `${HOUR_GUTTER}px repeat(${BOOKING_HORIZON_DAYS}, calc((100% - ${
+                  HOUR_GUTTER + VISIBLE_DAYS * DAY_GAP
+                }px) / ${VISIBLE_DAYS}))`,
+              }}
+            >
+              <div className="sticky left-0 z-10 bg-background" />
+              {days.map((day) => (
                 <div
-                  key={hour}
-                  className="absolute right-1 -translate-y-1/2 font-mono text-[9px] text-muted-foreground"
-                  style={{ top: hour * HOUR_HEIGHT }}
+                  key={day.start}
+                  className="truncate snap-start border-b pb-1 text-[11px] font-medium capitalize"
                 >
-                  {formatHour(hour)}
+                  {formatDate(new Date(day.start), intlLocale, {
+                    weekday: "short",
+                    day: "numeric",
+                    month: "short",
+                  })}
                 </div>
               ))}
-            </div>
 
-            {days.map((day) => {
+              <div
+                className="sticky left-0 z-10 bg-background"
+                style={{ height: 24 * HOUR_HEIGHT }}
+              >
+                <div className="relative h-full">
+                  {HOURS.map((hour) => (
+                    <div
+                      key={hour}
+                      className="absolute right-1 -translate-y-1/2 font-mono text-[9px] text-muted-foreground"
+                      style={{ top: hour * HOUR_HEIGHT }}
+                    >
+                      {formatHour(hour)}
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              {days.map((day, index) => {
               const segments: Segment[] = [];
 
               for (const item of visible) {
@@ -485,7 +572,10 @@ export function CalendarPanel({
               return (
                 <div
                   key={day.start}
-                  className="relative border-l"
+                  ref={(node) => {
+                    dayRefs.current[index] = node;
+                  }}
+                  className="relative snap-start border-l"
                   style={{
                     height: 24 * HOUR_HEIGHT,
                     backgroundImage: `repeating-linear-gradient(to bottom, var(--color-border) 0 1px, transparent 1px ${HOUR_HEIGHT}px)`,
@@ -600,8 +690,9 @@ export function CalendarPanel({
                 </div>
               );
             })}
+            </div>
           </div>
-        </ScrollArea>
+        </div>
       </div>
     </div>
   );

@@ -8,6 +8,8 @@ export const CLEAN_FUELS = [
   "wind",
 ] as const;
 
+export const BOOKING_HORIZON_DAYS = 7;
+
 export const hoursSchema = z.coerce.number().int().min(1).max(6);
 
 export const dateSchema = z.iso.datetime({ offset: true });

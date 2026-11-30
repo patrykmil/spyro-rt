@@ -1,10 +1,9 @@
 "use client";
 
 import * as React from "react";
-import { CalendarDate, getLocalTimeZone } from "@internationalized/date";
+import { BOOKING_HORIZON_DAYS } from "@spyrosoft/shared";
 import { RiCalendarLine } from "@remixicon/react";
 import { Button } from "@/components/ui/button";
-import { Calendar } from "@/components/ui/calendar";
 import { Popover, PopoverTrigger } from "@/components/ui/popover";
 import {
   Select,
@@ -13,7 +12,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { formatDateTime, minInputValue } from "@/lib/format";
+import { formatDate, formatDateTime } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
@@ -31,6 +30,16 @@ function sameDay(a: Date, b: Date) {
     a.getMonth() === b.getMonth() &&
     a.getDate() === b.getDate()
   );
+}
+
+export function allowedDays(now = new Date()) {
+  const first = new Date(now);
+  first.setHours(0, 0, 0, 0);
+  return Array.from({ length: BOOKING_HORIZON_DAYS }, (_, index) => {
+    const day = new Date(first);
+    day.setDate(day.getDate() + index);
+    return day;
+  });
 }
 
 export function timeChoices(selected: Date, now: Date) {
@@ -60,17 +69,9 @@ export function DateTimePicker({
   const { t, intlLocale } = useI18n();
   const [open, setOpen] = React.useState(false);
   const date = value ? new Date(value) : undefined;
-  const minDate = new Date(minInputValue());
   const now = new Date();
-  const selectedDate = date
-    ? new CalendarDate(date.getFullYear(), date.getMonth() + 1, date.getDate())
-    : undefined;
-  const minCalendar = new CalendarDate(
-    minDate.getFullYear(),
-    minDate.getMonth() + 1,
-    minDate.getDate(),
-  );
-  const choices = timeChoices(date ?? minDate, now);
+  const days = allowedDays(now);
+  const choices = timeChoices(date ?? now, now);
   const hour = date?.getHours();
   const chosenHour =
     hour !== undefined && choices.hours.includes(hour) ? hour : undefined;
@@ -99,6 +100,18 @@ export function DateTimePicker({
     emit(next);
   }
 
+  function pickDay(day: Date) {
+    const picked = new Date(day);
+    const pickedChoices = timeChoices(picked, new Date());
+    const nextHour =
+      chosenHour !== undefined && pickedChoices.hours.includes(chosenHour)
+        ? chosenHour
+        : (pickedChoices.hours[0] ?? 0);
+    const nextMinute = pickedChoices.minutes(nextHour)[0] ?? "00";
+    picked.setHours(nextHour, Number(nextMinute), 0, 0);
+    emit(picked);
+  }
+
   return (
     <PopoverTrigger isOpen={open} onOpenChange={setOpen}>
       <Button
@@ -117,22 +130,36 @@ export function DateTimePicker({
       </Button>
       <Popover className="mobile-date-popover w-auto p-0">
         <div className="flex flex-col gap-2">
-          <Calendar
-            value={selectedDate}
-            minValue={minCalendar}
-            onChange={(next) => {
-              if (!next) return;
-              const picked = next.toDate(getLocalTimeZone());
-              const pickedChoices = timeChoices(picked, new Date());
-              const nextHour =
-                chosenHour !== undefined && pickedChoices.hours.includes(chosenHour)
-                  ? chosenHour
-                  : (pickedChoices.hours[0] ?? 0);
-              const nextMinute = pickedChoices.minutes(nextHour)[0] ?? "00";
-              picked.setHours(nextHour, Number(nextMinute), 0, 0);
-              emit(picked);
-            }}
-          />
+          <div
+            role="group"
+            aria-label={t("pickDate")}
+            className="grid grid-cols-7 gap-1 p-2 pb-0"
+          >
+            {days.map((day) => {
+              const selected = Boolean(date && sameDay(date, day));
+              return (
+                <Button
+                  key={day.getTime()}
+                  type="button"
+                  size="sm"
+                  variant={selected ? "default" : "outline"}
+                  aria-pressed={selected}
+                  className="h-auto flex-col gap-0 px-1 py-1.5"
+                  onClick={() => pickDay(day)}
+                >
+                  <span className="text-[9px] uppercase opacity-70">
+                    {formatDate(day, intlLocale, { weekday: "short" })}
+                  </span>
+                  <span className="text-xs font-semibold tabular-nums">
+                    {formatDate(day, intlLocale, { day: "numeric" })}
+                  </span>
+                  <span className="text-[9px] uppercase opacity-70">
+                    {formatDate(day, intlLocale, { month: "short" })}
+                  </span>
+                </Button>
+              );
+            })}
+          </div>
           <div className="flex flex-col gap-1 border-t px-2 pb-1 pt-2">
             <span className="text-[10px] text-muted-foreground">{t("time")}</span>
             <div className="flex items-center gap-1">

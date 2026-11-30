@@ -9,7 +9,7 @@ import {
   RiMapPinLine,
   RiTimeLine,
 } from "@remixicon/react";
-import type { ChargingWindow } from "@spyrosoft/shared";
+import { BOOKING_HORIZON_DAYS, type ChargingWindow } from "@spyrosoft/shared";
 import { CalendarPanel } from "@/components/calendar-panel";
 import { ChargingWindowPanel } from "@/components/charging-window-panel";
 import { LocaleSwitcher, ThemeToggle } from "@/components/controls";
@@ -49,6 +49,7 @@ export function Dashboard() {
   const draftInvalid =
     Number.isFinite(draftFrom) &&
     (draftFrom < nowMs - 60_000 ||
+      draftFrom > nowMs + BOOKING_HORIZON_DAYS * 86_400_000 ||
       (reservations.data ?? []).some(
         (item) =>
           item.chargerId === draftChargerId &&

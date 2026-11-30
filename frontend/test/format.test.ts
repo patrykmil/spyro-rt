@@ -3,6 +3,7 @@ import {
   formatDateTime,
   formatTime,
   minInputValue,
+  reservationRange,
   uniqueChargerCodes,
 } from "@/lib/format";
 
@@ -18,6 +19,13 @@ describe("time formatting", () => {
 
   it("keeps the datetime-local step base on a half-hour boundary", () => {
     expect(minInputValue()).toMatch(/T\d{2}:(00|30)$/);
+  });
+
+  it("queries reservations for the full seven-day booking horizon", () => {
+    const { from, to } = reservationRange();
+    const end = new Date(from);
+    end.setDate(end.getDate() + 7);
+    expect(new Date(to)).toEqual(end);
   });
 });
 

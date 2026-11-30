@@ -1,14 +1,15 @@
-import { fireEvent, screen } from "@testing-library/react";
+import { fireEvent, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { LocaleSwitcher } from "@/components/controls";
 import {
+  allowedDays,
   DateTimePicker,
   timeChoices,
 } from "@/components/date-time-picker";
 import { renderApp } from "./render";
 
 describe("date time picker", () => {
-  it("opens a calendar and list-based time fields in Polish", async () => {
+  it("opens the allowed days and list-based time fields in Polish", async () => {
     renderApp(
       <>
         <LocaleSwitcher />
@@ -19,7 +20,8 @@ describe("date time picker", () => {
     fireEvent.click(screen.getByRole("button", { name: "PL" }));
     fireEvent.click(screen.getByRole("button", { name: "Start" }));
 
-    expect(await screen.findByRole("grid")).toBeInTheDocument();
+    const days = await screen.findByRole("group", { name: "Wybierz datę" });
+    expect(within(days).getAllByRole("button")).toHaveLength(7);
     expect(screen.getByRole("dialog")).toHaveClass("mobile-date-popover");
     expect(screen.getByText("Czas")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /Godzina/ })).toBeInTheDocument();
@@ -27,6 +29,15 @@ describe("date time picker", () => {
 
     fireEvent.click(screen.getByRole("button", { name: /Godzina/ }));
     expect((await screen.findAllByRole("option")).length).toBeGreaterThan(0);
+  });
+});
+
+describe("allowed days", () => {
+  it("offers seven consecutive days starting today", () => {
+    const days = allowedDays(new Date(2026, 10, 28, 15, 0));
+    expect(days).toHaveLength(7);
+    expect(days[0]).toEqual(new Date(2026, 10, 28));
+    expect(days[6]).toEqual(new Date(2026, 11, 4));
   });
 });
 

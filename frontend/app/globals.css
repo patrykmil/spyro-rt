@@ -172,6 +172,21 @@
   --stripe-text: var(--color-foreground);
 }
 
+/* The calendar scrolls horizontally above the days; hide the native bottom bar. */
+.calendar-scroll::-webkit-scrollbar:horizontal {
+  height: 0;
+}
+
+.calendar-top-scroll {
+  height: 0.75rem;
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-border) transparent;
+}
+
+.calendar-top-scroll::-webkit-scrollbar {
+  height: 6px;
+}
+
 /* On phones, keep the calendar popover centered below the page header. */
 @media (max-width: 639px) {
   .mobile-date-popover {
@@ -184,9 +199,6 @@
     transform: translateX(-50%) !important;
     width: max-content !important;
     max-width: calc(100vw - 1rem) !important;
-    /* Fixed height wins over React Aria's inline max-height and stops the bottom edge moving. */
-    height: min(24rem, calc(100vh - 5rem)) !important;
-    height: min(24rem, calc(100svh - 5rem)) !important;
     max-height: min(24rem, calc(100vh - 5rem)) !important;
     max-height: min(24rem, calc(100svh - 5rem)) !important;
     overflow: auto;

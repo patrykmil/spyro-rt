@@ -1,3 +1,4 @@
+import { BOOKING_HORIZON_DAYS } from "@spyrosoft/shared";
 import type { TranslationKey } from "@/lib/i18n";
 
 export const fuelKeys: Record<string, TranslationKey> = {
@@ -141,6 +142,6 @@ export function reservationRange(): { from: string; to: string } {
   const from = new Date();
   from.setHours(0, 0, 0, 0);
   const to = new Date(from);
-  to.setDate(to.getDate() + 3);
+  to.setDate(to.getDate() + BOOKING_HORIZON_DAYS);
   return { from: from.toISOString(), to: to.toISOString() };
 }
